@@ -131,13 +131,17 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 #rol select{width:76px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;padding:0 3px;font-variant-numeric:tabular-nums}
 #rol select.c{background:var(--acct);border-color:var(--acc);font-weight:700}
 #rol select.b{background:var(--acc);border-color:var(--acc);color:#1e1528;font-weight:700}
+#rol select.f{background:#fde68a;border-color:#f59e0b;color:#78350f;font-weight:700}
 #rol select.d{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
 #rol select.x{background:var(--soft);color:var(--mut);font-style:italic}
+#rol td.ud{white-space:nowrap;font-size:13px}#rol td.ud small{display:block;font-size:11px;color:var(--mut)}
 #rol td.h{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
 .st{font-size:12px;font-weight:600;white-space:nowrap;color:var(--brand)}.st.bad{color:var(--bad)}
 </style>
 <section class="wrap" id="p-rol">
   <div class="card">
+    <style>.fest{display:grid;gap:2px;background:#fef3c7;color:#78350f;border-left:5px solid #f59e0b;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:14px}.fest b{font-size:15px}.fb{display:inline-block;margin-top:2px;font-size:10px;font-weight:700;background:#f59e0b;color:#fff;border-radius:5px;padding:0 5px}</style>
+    <div id="festivos"></div>
     <ul class="alerts" id="alertas"></ul>
     <div class="bar">
       <button class="pri" id="regen">Regenerar esta semana</button>
@@ -151,6 +155,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <span><i style="background:var(--card)"></i>Día normal</span>
       <span><i style="background:var(--acct);border-color:var(--acc)"></i>Día corto (2 h menos)</span>
       <span><i style="background:var(--acc)"></i>Cumpleaños (8 a 12)</span>
+      <span><i style="background:#fde68a;border-color:#f59e0b"></i>Festivo (descanso)</span>
       <span><i style="background:var(--brand)"></i>Descanso</span>
       <span><i style="background:var(--soft)"></i>Vacaciones, incapacidad o permiso</span>
     </div>
@@ -294,6 +299,12 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       </ul>
     </div>
   </div>
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:19px;margin-bottom:6px">Días festivos</h3>
+    <p class="note">Ya están los días de descanso obligatorio del artículo 74 de la Ley Federal del Trabajo (incluida la jornada electoral del 6 de junio de 2027). Elige qué se hace cada día: <b>Se trabaja normal</b>, <b>Guardia</b> (solo trabajan los que indiques por campaña, elegidos entre quienes menos festivos han trabajado) o <b>Descansan todos</b>. El cambio se aplica al momento en la semana y en la cobertura.</p>
+    <form class="form" id="f-fest" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto"><label>Fecha<input id="fe-d" type="date" required></label><label>Nombre (día de la empresa)<input id="fe-n" required placeholder="Ej.: Aniversario"></label><button class="pri">Agregar</button></form>
+    <div class="scroll"><table class="lst" id="fest"></table></div>
+  </div>
 </section>
 
 <style>
@@ -310,7 +321,7 @@ const HRS=[8,9,10,11,12,13,14,15,16,17,18,19];
 const CAMP={FIN:'Financiamiento',CHIP:'CHIP',ADM:'Administración'};
 const TURNO={M:{n:'8-17',c:['8-15','10-17'],l:'Mañana'},V:{n:'11-20',c:['13-20','11-18'],l:'Tarde'},A:{n:'9-18',c:['9-16'],l:'Admin'}};
 const AUS={VAC:'Vacaciones',INC:'Incapacidad',PER:'Permiso'};
-const OPC=['8-17','8-15','10-17','11-20','11-18','13-20','9-18','9-16','8-12','DESC','VAC','INC','PER'];
+const OPC=['8-17','8-15','10-17','11-20','11-18','13-20','9-18','9-16','8-12','DESC','FEST','VAC','INC','PER'];
 const AUSL={...AUS,CUM:'Cumpleaños (8-12)'};
 const codA=x=>x==='CUM'?'8-12':x;
 const CORTOS=new Set(['8-15','10-17','13-20','11-18','9-16']);
@@ -393,6 +404,9 @@ function cobertura(cp,w){
   return c;
 }
 function estado(days,J){
+  if(days.includes('FEST')){const r=estado0(days.map(c=>c==='FEST'?'PER':c),J);return r.t==='Con ausencia'&&!days.some(c=>c in AUS)?{...r,t:'Festivo'}:r}
+  return estado0(days,J)}
+function estado0(days,J){
   const h=days.reduce((s,c)=>s+horas(c),0),nd=days.filter(c=>c==='DESC').length,aus=days.filter(c=>c in AUS).length;
   if(nd>1)return{h,t:'2 descansos',bad:1};
   if(nd===0&&aus<7)return{h,t:'Sin descanso',bad:1};
@@ -402,7 +416,8 @@ function estado(days,J){
   if(h<J)return{h,t:'Menos de '+J+' h',bad:0};
   return{h,t:'OK',bad:0};
 }
-const faltantes=(cp,w)=>{const m=S.mallas[cp];if(!w||!m)return 0;const c=cobertura(cp,w);let n=0;DIAS.forEach((_,d)=>HRS.forEach((_,k)=>{if(c[d][k]<m.req[d][k])n++}));return n};
+const festOff=(w,d)=>{const fe=typeof festivo==='function'&&w?festivo(addD(w.lunes,d)):null;return!!(fe&&fe.modo!=='labora')};
+const faltantes=(cp,w)=>{const m=S.mallas[cp];if(!w||!m)return 0;const c=cobertura(cp,w);let n=0;DIAS.forEach((_,d)=>{if(festOff(w,d))return;HRS.forEach((_,k)=>{if(c[d][k]<m.req[d][k])n++})});return n};
 const ausDe=(id,l)=>DIAS.map((_,d)=>{const f=addD(l,d);const x=S.aus.find(a=>a.asesor===id&&a.desde<=f&&f<=a.hasta);if(x)return x.tipo;const a=S.ases.find(y=>y.id===id);return a&&a.cumple&&a.cumple===f.slice(5)?'CUM':null});
 
 /* ---------- generador ---------- */
@@ -493,6 +508,7 @@ function generar(l){
   }
   for(const cp of ['CHIP']){const mm=S.mallas[cp];if(!mm)continue;const c=cobertura(cp,w);
     DIAS.forEach((_,d)=>{const f=HRS.filter((_,k)=>c[d][k]<mm.req[d][k]).length;if(f)al.push(`CHIP ${DIAS[d]}: ${f} franja(s) por debajo de la malla con horario completo.`)})}
+  aplicarFestivosSemana(w);
   asignarComidas(w,ppl);
   return w;
 }
@@ -593,13 +609,13 @@ const DLARGO=['LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO','DOMING
 const h12=h=>`${h>12?h-12:h}:00 ${h<12?'am':'pm'}`;
 const franja=h=>`${h12(h)} - ${h12(h+1)}`;
 const hhmm=c=>{const v=iv(c);return v?`${v[0]}:00 a ${v[1]}:00`:''};
-const txtDia=c=>c==='DESC'?'DESCANSO':c==='8-12'?'8:00 a 12:00 (cumpleaños)':AUS[c]?AUS[c].toUpperCase():hhmm(c);
-const stDia=c=>c==='DESC'?X.des:c==='8-12'?X.cum:c in AUS?X.aus:CORTOS.has(c)?X.cor:X.nor;
+const txtDia=c=>c==='FEST'?'FESTIVO (descanso)':c==='DESC'?'DESCANSO':c==='8-12'?'8:00 a 12:00 (cumpleaños)':AUS[c]?AUS[c].toUpperCase():hhmm(c);
+const stDia=c=>c==='FEST'?X.cum:c==='DESC'?X.des:c==='8-12'?X.cum:c in AUS?X.aus:CORTOS.has(c)?X.cor:X.nor;
 const fdate=s=>{const d=parse(s);return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
 
 function exportSemana(){
   const w=semana();if(!w){say('No hay semana seleccionada.');return}
-  const l=w.lunes,J=w.jornada||jornadaDe(l),dn=i=>`${DLARGO[i]} ${parse(addD(l,i)).getDate()}`;
+  const l=w.lunes,J=w.jornada||jornadaDe(l),dn=i=>`${DLARGO[i]} ${parse(addD(l,i)).getDate()}${festivo(addD(l,i))?' FESTIVO':''}`;
   // hoja MALLA (proyección) con el formato del archivo de ejemplo
   const R=[],mg=[],pos={};
   const bloque=(tit,cp)=>{
@@ -629,13 +645,13 @@ function exportSemana(){
     HRS.forEach((h,k)=>Q.push([{v:franja(h),s:X.lab},...DIAS.map((_,d)=>{const v=c[d][k]-m.req[d][k];return{v,s:v<0?X.neg:v>0?X.pos:X.num}})]));Q.push([],[]);
   }
   // hoja HORARIOS
-  const H=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},{v:'TURNO',s:X.nav},{v:'COMIDA',s:X.nav},{v:'DÍA DE DESCANSO',s:X.nav},...DIAS.map((_,i)=>({v:dn(i),s:X.nav})),{v:'HORAS',s:X.nav},{v:'ESTADO',s:X.nav}]];
+  const H=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},{v:'TURNO',s:X.nav},{v:'COMIDA',s:X.nav},{v:'DÍA DE DESCANSO',s:X.nav},...DIAS.map((_,i)=>({v:dn(i),s:X.nav})),{v:'HORAS',s:X.nav},{v:'ESTADO',s:X.nav},{v:'ÚLTIMO DESCANSO',s:X.nav},{v:'DÍAS DESDE',s:X.nav}]];
   for(const a of enRol(w)){const d=w.asig[a.id],e=estado(d,J),r=d.indexOf('DESC');
-    H.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:TURNO[turnoDe(a,w)].l,s:X.txt},{v:hhmm(comidaDe(a,w)),s:X.txt},{v:r>=0?DLARGO[r]:'',s:X.txt},...d.map(c=>({v:txtDia(c),s:stDia(c)})),{v:e.h,s:X.num},{v:e.t,s:X.txt}])}
+    H.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:TURNO[turnoDe(a,w)].l,s:X.txt},{v:hhmm(comidaDe(a,w)),s:X.txt},{v:r>=0?DLARGO[r]:'',s:X.txt},...d.map(c=>({v:txtDia(c),s:stDia(c)})),{v:e.h,s:X.num},{v:e.t,s:X.txt},...(u=>u?[{v:fdate(u.fecha),s:X.num},{v:u.dias,s:u.dias>(S.cfg.maxDias||8)?X.neg:X.num}]:[{v:'',s:X.num},{v:'',s:X.num}])(ultimoDesc(a.id))])}
   H.push([],[{v:'Naranja claro = día corto · Morado = descanso · Amarillo = cumpleaños · Gris = vacaciones, incapacidad o permiso.'}]);
   libro([{name:'MALLA',rows:R,cols:[31,13,13,14,13,13,13,13],merges:mg},
          {name:'REQUERIDO VS PROYECCION',rows:Q,cols:[31,13,13,14,13,13,13,13],merges:qm},
-         {name:'HORARIOS',rows:H,cols:[22,16,11,15,16,16,16,16,16,16,16,16,8,15],freeze:[1,1]}],
+         {name:'HORARIOS',rows:H,cols:[22,16,11,15,16,16,16,16,16,16,16,16,8,15,16,11],freeze:[1,1]}],
         `Malla ${fdate(l).replace(/\//g,'-')} al ${fdate(addD(l,6)).replace(/\//g,'-')}.xlsx`);
   say('Excel descargado.');
 }
@@ -727,7 +743,8 @@ function escuchar(fs){
   const map={semanas:(id,v)=>{if(v){const asig={};for(const k in v.asig)asig[k]=[...v.asig[k]];S.sem[v.lunes||id]={turnos:{},alertas:[],...v,asig}}else delete S.sem[id]},
     ausencias:(id,v)=>{S.aus=S.aus.filter(x=>x.id!==id);if(v)S.aus.push({...v,id:v.id||id})},
     asesores:(id,v)=>{S.ases=S.ases.filter(x=>x.id!==id);if(v)S.ases.push({...v,id:v.id||id})},
-    mallas:(id,v)=>{if(v)S.mallas[v.campana||id]={...v}}};
+    mallas:(id,v)=>{if(v)S.mallas[v.campana||id]={...v}},
+    config:(id,v)=>{if(id==='general'&&v)S.cfg={...S.cfg,...v}}};
   let t=null;
   for(const c of Object.keys(map))fs.collection(c).onSnapshot(sn=>{
     if(sn.metadata&&sn.metadata.hasPendingWrites)return;let n=0;
@@ -737,6 +754,80 @@ function escuchar(fs){
     if(!S.cur||!S.sem[S.cur]){const ks=Object.keys(S.sem).sort();S.cur=ks[ks.length-1]||null}render();$('#sync').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}
 }
 
+/* ---------- días festivos (art. 74 LFT) ---------- */
+const nLunes=(y,m,n)=>{const d=new Date(y,m,1);while(d.getDay()!==1)d.setDate(d.getDate()+1);d.setDate(d.getDate()+7*(n-1));return iso(d)};
+const ELECCIONES={'2027-06-06':'Jornada electoral federal'};
+function oficiales(y){
+  const L=[[`${y}-01-01`,'Año Nuevo'],[nLunes(y,1,1),'Día de la Constitución (5 de febrero)'],[nLunes(y,2,3),'Natalicio de Benito Juárez (21 de marzo)'],
+    [`${y}-05-01`,'Día del Trabajo'],[`${y}-09-16`,'Día de la Independencia'],[nLunes(y,10,3),'Revolución Mexicana (20 de noviembre)'],[`${y}-12-25`,'Navidad']];
+  if((y-2024)%6===0)L.push([`${y}-10-01`,'Transmisión del Poder Ejecutivo Federal']);
+  for(const f in ELECCIONES)if(f.startsWith(y+'-'))L.push([f,ELECCIONES[f]]);
+  return L.map(([fecha,nombre])=>({fecha,nombre,oficial:true,modo:'labora',g:{FIN:0,CHIP:0}}));
+}
+function festivos(y){
+  const st=(S.cfg.festivos)||{},o={};
+  for(const f of oficiales(y))o[f.fecha]={...f};
+  for(const f in st){if(!f.startsWith(y+'-'))continue;if(st[f].borrado){delete o[f];continue}o[f]={...(o[f]||{oficial:false,modo:'labora',g:{FIN:0,CHIP:0}}),...st[f],fecha:f}}
+  return Object.values(o).sort((a,b)=>a.fecha<b.fecha?-1:1);
+}
+const festivo=f=>festivos(+f.slice(0,4)).find(x=>x.fecha===f)||null;
+const trabaja=c=>!!iv(c);
+function festTrab(id,antes){let n=0;for(const k of Object.keys(S.sem)){if(k>=antes)continue;const d=S.sem[k].asig[id];if(!d)continue;
+  for(let i=0;i<7;i++){if(festivo(addD(k,i))&&trabaja(d[i]))n++}}return n}
+function aplicarFestivosSemana(w){
+  const tocados=new Set();
+  for(let i=0;i<7;i++){const f=addD(w.lunes,i),fe=festivo(f);
+    for(const a of S.ases){const d=w.asig[a.id];if(!d||d[i]!=='FEST')continue;d[i]=TURNO[turnoDe(a,w)].n;tocados.add(a)}
+    if(!fe||fe.modo==='labora')continue;
+    for(const cp of ['FIN','CHIP','ADM']){
+      const L=S.ases.filter(a=>a.campana===cp&&w.asig[a.id]&&trabaja(w.asig[a.id][i]));
+      let quedan=fe.modo==='guardia'&&cp!=='ADM'?Math.max(0,+(fe.g&&fe.g[cp])||0):0;
+      const orden=[...L].sort((x,y)=>festTrab(x.id,w.lunes)-festTrab(y.id,w.lunes)||(nom(x)<nom(y)?-1:1));
+      orden.forEach((a,j)=>{if(j<quedan)return;w.asig[a.id][i]='FEST';tocados.add(a)});
+    }
+  }
+  for(const a of tocados)ajustarCortos(w,a);
+}
+function recomendacion(fe,w,i){
+  const base=`Día de descanso obligatorio (art. 74 LFT).`;
+  if(fe.modo==='descanso')return`${base} Descansan todos con goce de sueldo; la cobertura de ese día queda en 0.`;
+  const sug=cp=>{const L=S.ases.filter(a=>a.campana===cp&&a.activo&&w.asig[a.id]);return[...L].sort((x,y)=>festTrab(x.id,w.lunes)-festTrab(y.id,w.lunes)||(nom(x)<nom(y)?-1:1))};
+  if(fe.modo==='guardia'){const t=['FIN','CHIP'].map(cp=>{const q=S.ases.filter(a=>a.campana===cp&&w.asig[a.id]&&trabaja(w.asig[a.id][i]));return`${CAMP[cp]}: ${q.length?q.map(nom).join(', '):'nadie'}`}).join(' · ');
+    return`${base} Guardia: trabajan quienes menos festivos han trabajado y el resto descansa. ${t}. A quien trabaje se le paga salario doble además de su salario (art. 75).`}
+  const s=['FIN','CHIP'].map(cp=>`${CAMP[cp]}: ${sug(cp).slice(0,4).map(a=>`${nom(a)} (${festTrab(a.id,w.lunes)})`).join(', ')}`).join(' · ');
+  return`${base} Si se trabaja, se paga salario doble además del salario del día (art. 75). Recomendación: programa solo la cobertura necesaria o cambia este día a “Guardia” en Ajustes. Quienes menos festivos han trabajado: ${s}.`;
+}
+function renderFest(){
+  const y=new Date().getFullYear(),L=[...festivos(y),...festivos(y+1)].filter(f=>f.fecha>=addD(iso(new Date()),-31));
+  $('#fest').innerHTML=`<thead><tr><th>Fecha</th><th>Festivo</th><th>Qué se hace</th><th>Guardia FIN</th><th>Guardia CHIP</th><th></th></tr></thead><tbody>`+L.map(f=>{const g=f.modo==='guardia';
+    return`<tr data-f="${f.fecha}"><td style="white-space:nowrap">${DIAS[(parse(f.fecha).getDay()+6)%7]} ${fmt(f.fecha)}</td><td>${esc(f.nombre)}${f.oficial?'':' <small style="color:var(--mut)">(empresa)</small>'}</td>
+    <td><select data-k="modo"><option value="labora"${f.modo==='labora'?' selected':''}>Se trabaja normal</option><option value="guardia"${g?' selected':''}>Guardia (trabajan pocos)</option><option value="descanso"${f.modo==='descanso'?' selected':''}>Descansan todos</option></select></td>
+    <td><input type="number" min="0" data-k="FIN" value="${(f.g&&f.g.FIN)||0}" ${g?'':'disabled'} style="width:60px"></td><td><input type="number" min="0" data-k="CHIP" value="${(f.g&&f.g.CHIP)||0}" ${g?'':'disabled'} style="width:60px"></td>
+    <td><button data-borrar="1">Quitar</button></td></tr>`}).join('')+'</tbody>';
+}
+function guardarFest(fecha,cambio){
+  S.cfg.festivos=S.cfg.festivos||{};S.cfg.festivos[fecha]={...(S.cfg.festivos[fecha]||{}),...cambio};save('config/general',S.cfg);
+  const k=Object.keys(S.sem).find(k=>k<=fecha&&fecha<=addD(k,6));
+  if(k){aplicarFestivosSemana(S.sem[k]);save('semanas/'+k,S.sem[k])}
+  render();say(k?'Festivo actualizado: la semana y la cobertura ya reflejan el cambio.':'Festivo guardado: se aplicará cuando generes esa semana.');
+}
+
+/* ---------- último descanso ---------- */
+const hoyISO=()=>iso(new Date());
+const diasEntre=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+function ultimoDesc(id,hasta){
+  hasta=hasta||hoyISO();
+  for(const k of Object.keys(S.sem).sort().reverse()){if(k>hasta)continue;const d=S.sem[k].asig[id];if(!d)continue;
+    for(let i=6;i>=0;i--){const f=addD(k,i);if(f>hasta)continue;if(d[i]==='DESC'||d[i]==='FEST')return{fecha:f,dias:diasEntre(f,hasta),fest:d[i]==='FEST'}}}
+  return null;
+}
+function celdaUlt(a){
+  const u=ultimoDesc(a.id),G=S.cfg.maxDias||8;
+  if(!u){const h=hoyISO();let nx=null;for(const k of Object.keys(S.sem).sort()){const d=S.sem[k].asig[a.id];if(!d)continue;for(let i=0;i<7;i++){const f=addD(k,i);if(f>=h&&(d[i]==='DESC'||d[i]==='FEST')){nx=f;break}}if(nx)break}
+    return`<td class="ud" style="color:var(--mut)">Sin registro<small>${nx?'Próximo: '+DIAS[(parse(nx).getDay()+6)%7]+' '+fmt(nx):''}</small></td>`}
+  const c=u.dias>G?'var(--bad)':u.dias>=G-1?'#b45309':'var(--brand)';
+  return`<td class="ud" title="${u.fest?'Descanso por festivo':'Descanso semanal'}"><b style="color:${c}">${u.dias===0?'Hoy':u.dias===1?'Hace 1 día':'Hace '+u.dias+' días'}</b><small>${DIAS[(parse(u.fecha).getDay()+6)%7]} ${fmt(u.fecha)}${u.fest?' · festivo':''}</small></td>`;
+}
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -747,19 +838,20 @@ function renderKPI(){
   $('#c2').classList.toggle('bad',!!f1);$('#c3').classList.toggle('bad',!!f2);$('#c4').classList.toggle('bad',!!na);
 }
 const info=x=>/se queda en|Semana de ejemplo/.test(x);
-const cls=c=>c==='8-12'?'b':CORTOS.has(c)?'c':c==='DESC'?'d':c in AUS?'x':'';
+const cls=c=>c==='FEST'?'f':c==='8-12'?'b':CORTOS.has(c)?'c':c==='DESC'?'d':c in AUS?'x':'';
 function renderRol(){
   const w=semana(),t=$('#rol');
   if(!w){t.innerHTML='<tr><td>Aún no hay semanas. Pulsa “Generar semana siguiente”.</td></tr>';$('#alertas').innerHTML='';return}
   const J=w.jornada||jornadaDe(w.lunes);
+  {const F=DIAS.map((_,i)=>[i,festivo(addD(w.lunes,i))]).filter(x=>x[1]);$('#festivos').innerHTML=F.map(([i,fe])=>`<div class="fest"><b>${DIAS[i]} ${parse(addD(w.lunes,i)).getDate()} · ${esc(fe.nombre)}</b><span>${esc(recomendacion(fe,w,i))}</span></div>`).join('')}
   $('#alertas').innerHTML=(w.alertas&&w.alertas.length?w.alertas.map(x=>`<li class="${info(x)?'ok':''}">${esc(x)}</li>`).join(''):'<li class="ok">Sin alertas del generador para esta semana.</li>');
-  let h=`<thead><tr><th>Asesor</th><th>Comida</th>${DIAS.map((d,i)=>`<th>${d} ${parse(addD(S.cur,i)).getDate()}</th>`).join('')}<th>Horas</th><th>Estado</th></tr></thead><tbody>`,last='';
+  let h=`<thead><tr><th>Asesor</th><th>Comida</th>${DIAS.map((d,i)=>{const fe=festivo(addD(S.cur,i));return`<th${fe?` title="${esc(fe.nombre)}" style="color:#b45309"`:''}>${d} ${parse(addD(S.cur,i)).getDate()}${fe?'<br><span class="fb">Festivo</span>':''}</th>`}).join('')}<th>Horas</th><th>Estado</th><th>Último descanso</th></tr></thead><tbody>`,last='';
   for(const a of enRol(w)){
-    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="11">${CAMP[a.campana]}</td></tr>`}
+    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="12">${CAMP[a.campana]}</td></tr>`}
     const days=w.asig[a.id],e=estado(days,J),t_=turnoDe(a,w);
     h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${TURNO[t_].l}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_];return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${['',...new Set([...op,cm].filter(Boolean))].map(o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`).join('')}</select>`})()}</td>`+
       days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
-      `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td></tr>`;
+      `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td>${celdaUlt(a)}</tr>`;
   }
   t.innerHTML=h+'</tbody>';
 }
@@ -767,13 +859,13 @@ function renderMalla(){
   const m=S.mallas[camp],w=semana(),t=$('#hm'),r=$('#res');
   if(!m||!w){t.innerHTML='<tr><td>Sin malla capturada.</td></tr>';r.innerHTML='';return}
   const c=cobertura(camp,w);
-  let h=`<thead><tr><th></th>${DIAS.map((d,i)=>`<th>${d} ${parse(addD(S.cur,i)).getDate()}</th>`).join('')}</tr></thead><tbody>`;
+  let h=`<thead><tr><th></th>${DIAS.map((d,i)=>{const fe=festivo(addD(S.cur,i));return`<th${fe?` title="${esc(fe.nombre)}" style="color:#b45309"`:''}>${d} ${parse(addD(S.cur,i)).getDate()}${fe?'<br><span class="fb">Festivo</span>':''}</th>`}).join('')}</tr></thead><tbody>`;
   HRS.forEach((hr,k)=>{h+=`<tr><th class="r">${hr}:00</th>`+DIAS.map((_,d)=>{const q=m.req[d][k],p=c[d][k];
     if(editReq)return`<td><input type="number" min="0" value="${q}" data-d="${d}" data-k="${k}" aria-label="Requerido ${DIAS[d]} ${hr}:00"></td>`;
-    return`<td class="${q-p>=2?'lo':p<q?'l1':p>q?'up':'ok'}"><b>${p}</b><small>de ${q}</small></td>`}).join('')+'</tr>'});
+    return`<td class="${festOff(w,d)?'ok':q-p>=2?'lo':p<q?'l1':p>q?'up':'ok'}"${festOff(w,d)?' title="Festivo: cobertura reducida a propósito"':''}><b>${p}</b><small>de ${q}</small></td>`}).join('')+'</tr>'});
   t.innerHTML=h+'</tbody>';
   const L=enRol(w).filter(a=>a.campana===camp);
-  const rows=[['Franjas con faltante',d=>HRS.filter((_,k)=>c[d][k]<m.req[d][k]).length,1],
+  const rows=[['Franjas con faltante',d=>festOff(w,d)?0:HRS.filter((_,k)=>c[d][k]<m.req[d][k]).length,1],
     ['Personas faltantes (suma)',d=>HRS.reduce((s,_,k)=>s+Math.max(0,m.req[d][k]-c[d][k]),0),1],
     ['Horas en turno · programado',d=>c[d].reduce((a,b)=>a+b,0)],['Horas en turno · requerido',d=>m.req[d].reduce((a,b)=>a+b,0)],
     ['Cupo de descansos',d=>`<input type="number" min="0" data-cupo="${d}" value="${(m.cupo||[])[d]??0}" aria-label="Cupo ${DIAS[d]}" style="width:52px;min-height:34px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--card)">`],
@@ -801,6 +893,7 @@ function renderAus(){
     `<tr data-id="${esc(x.id)}"><td style="font-weight:600;font-size:14px">${esc(nm(x.asesor))}</td><td>${AUSL[x.tipo]||esc(x.tipo)}</td><td>${fmt(x.desde)}</td><td>${fmt(x.hasta)}</td><td style="font-size:13px;color:var(--mut)">${esc(x.obs||'')}</td><td><button data-del="1">Quitar</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Sin ausencias registradas.</td></tr>')+'</tbody>';
 }
 function renderAj(){
+  renderFest();
   $('#maxDias').value=S.cfg.maxDias||8;
   for(const cp of ['FIN','CHIP']){const m=S.mallas[cp];$('#cup'+cp).innerHTML=DIAS.map((d,i)=>`<label>${d}<input type="number" min="0" data-c="${cp}" data-d="${i}" value="${m&&m.cupo?m.cupo[i]:0}"></label>`).join('')}
 }
@@ -820,7 +913,7 @@ $('#editReq').addEventListener('click',()=>{editReq=!editReq;$('#editReq').textC
 $('#res').addEventListener('change',e=>{const i=e.target;if(i.dataset.cupo==null)return;const m=S.mallas[camp];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.cupo]=Math.max(0,+i.value||0);save('mallas/'+camp,m);aplicarCupos()});
 $('#hm').addEventListener('change',e=>{const i=e.target;if(i.tagName!=='INPUT')return;const m=S.mallas[camp];m.req[+i.dataset.d][+i.dataset.k]=Math.max(0,+i.value||0);save('mallas/'+camp,m);renderKPI()});
 $('#rol').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const w=semana();w.asig[s.dataset.a][+s.dataset.d]=s.value;w.editada=true;save('semanas/'+S.cur,w);
-  const tr=s.closest('tr'),st=estado(w.asig[s.dataset.a],w.jornada||jornadaDe(w.lunes));s.className=cls(s.value);tr.querySelector('.h').textContent=st.h;const c=tr.querySelector('.st');c.textContent=st.t;c.className='st'+(st.bad?' bad':'');renderKPI();renderMalla()});
+  const tr=s.closest('tr'),st=estado(w.asig[s.dataset.a],w.jornada||jornadaDe(w.lunes));s.className=cls(s.value);tr.querySelector('.h').textContent=st.h;const c=tr.querySelector('.st');c.textContent=st.t;c.className='st'+(st.bad?' bad':'');{const a=S.ases.find(x=>x.id===s.dataset.a),u=tr.querySelector('.ud');if(a&&u)u.outerHTML=celdaUlt(a)}renderKPI();renderMalla()});
 $('#semana').addEventListener('change',e=>{S.cur=e.target.value;render()});
 $('#jornada').addEventListener('change',e=>{const w=semana();if(!w)return;w.jornada=+e.target.value||jornadaDe(w.lunes);autoCortos(w);save('semanas/'+S.cur,w);render()});
 $('#auto').addEventListener('click',()=>{const w=semana();if(!w)return;autoCortos(w);save('semanas/'+S.cur,w);render();say('Días cortos reacomodados.')});
@@ -874,6 +967,10 @@ $('#bk-d').addEventListener('click',async()=>{if(!db)return;const b=new Blob([JS
 $('#bk-i').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Object.keys(o).some(k=>k.startsWith('asesores/')))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();$('#subir').hidden=true;say('Respaldo importado: '+S.ases.length+' asesores, '+Object.keys(S.sem).length+' semana(s).')}
   catch(err){say('No se pudo importar: '+(err.message||err))}e.target.value=''});
+$('#fest').addEventListener('change',e=>{const i=e.target,f=i.closest('tr').dataset.f,k=i.dataset.k;if(!k)return;const fe=festivo(f)||{};
+  if(k==='modo')guardarFest(f,{modo:i.value,nombre:fe.nombre,g:fe.g||{FIN:0,CHIP:0}});else guardarFest(f,{g:{...(fe.g||{FIN:0,CHIP:0}),[k]:Math.max(0,+i.value||0)}})});
+$('#fest').addEventListener('click',e=>{if(!e.target.dataset.borrar)return;const f=e.target.closest('tr').dataset.f;guardarFest(f,{borrado:true,modo:'labora'})});
+$('#f-fest').addEventListener('submit',e=>{e.preventDefault();const f=$('#fe-d').value,n=$('#fe-n').value.trim();if(!f||!n)return;e.target.reset();guardarFest(f,{nombre:n,modo:'labora',borrado:false,g:{FIN:0,CHIP:0}})});
 $('#col-r').addEventListener('click',()=>{S.cfg.colores={...DEFCOL};colores();save('config/general',S.cfg)});
 
 /* ---------- carga ---------- */
@@ -945,9 +1042,9 @@ function renderTablero(){
   if(!ks.length){box.innerHTML='';return}
   const L=S.ases.filter(a=>ks.some(k=>S.sem[k].asig[a.id])).sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1));
   const all=Object.keys(S.sem).sort();
-  let h=`<thead><tr><th>Asesor</th>${ks.map(k=>`<th>${parse(k).getDate()}/${parse(k).getMonth()+1}</th>`).join('')}${DIAS.map(d=>`<th class="sum">${d}</th>`).join('')}<th class="sum">Fin de sem.</th><th class="sum">Repite</th><th class="sum">Máx. días</th></tr></thead><tbody>`,last='';
+  let h=`<thead><tr><th>Asesor</th>${ks.map(k=>`<th>${parse(k).getDate()}/${parse(k).getMonth()+1}</th>`).join('')}${DIAS.map(d=>`<th class="sum">${d}</th>`).join('')}<th class="sum">Fin de sem.</th><th class="sum">Festivos trab.</th><th class="sum">Repite</th><th class="sum">Máx. días</th></tr></thead><tbody>`,last='';
   for(const a of L){
-    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="${ks.length+11}">${CAMP[a.campana]}</td></tr>`}
+    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="${ks.length+12}">${CAMP[a.campana]}</td></tr>`}
     const R=all.map(k=>{const d=S.sem[k].asig[a.id];return d?d.indexOf('DESC'):null});
     const cnt=DIAS.map(()=>0);let fds=0,rep=0,mx=0;
     const fijo=a.campana==='ADM';R.forEach((r,i)=>{if(r==null||r<0)return;cnt[r]++;if(r>=5)fds++;const p=R[i-1];if(p!=null&&p>=0){if(p===r&&!fijo)rep++;mx=Math.max(mx,7+r-p)}});
@@ -955,7 +1052,7 @@ function renderTablero(){
       if(r==null)return'<td></td>';if(r<0)return'<td class="x" title="Sin descanso (ausencia)">—</td>';
       const c=[r>=5?'fs':'',p!=null&&p>=0&&p===r&&!fijo?'rep':'',p!=null&&p>=0&&7+r-p>G?'gap':''].join(' ');
       return`<td class="${c}" title="${p!=null&&p>=0?(7+r-p)+' días desde el descanso anterior':''}">${DIAS[r]}</td>`}).join('')+
-      cnt.map(n=>`<td class="sum">${n}</td>`).join('')+`<td class="sum"><b>${fds}</b></td><td class="sum${rep?' bad':''}">${rep}</td><td class="sum${mx>G?' bad':''}">${mx||'–'}</td></tr>`;
+      cnt.map(n=>`<td class="sum">${n}</td>`).join('')+`<td class="sum"><b>${fds}</b></td><td class="sum">${festTrab(a.id,'9999')}</td><td class="sum${rep?' bad':''}">${rep}</td><td class="sum${mx>G?' bad':''}">${mx||'–'}</td></tr>`;
   }
   box.innerHTML=h+'</tbody>';
 }
