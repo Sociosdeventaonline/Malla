@@ -103,6 +103,9 @@ nav button[aria-selected=true]{background:var(--brand);color:#fff}
 .alerts{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:6px}
 .alerts li{background:var(--badt);color:var(--bad);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:500}
 .alerts li.ok{background:var(--brandt);color:var(--brand)}
+.alerts li{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.alerts li button{min-height:32px;padding:0 12px;font-size:12px;border-radius:8px;flex:none;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.alerts li.lk{background:none;padding:0}.alerts li.lk button{border:0;background:none;color:var(--mut);text-decoration:underline;padding:0}
 </style>
 <div class="wrap">
   <div class="card" id="subir" hidden><span id="subir-t"></span> <button class="pri" id="subir-b" style="margin-left:8px">Subir a Firebase</button></div>
@@ -139,6 +142,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 .st{font-size:12px;font-weight:600;white-space:nowrap;color:var(--brand)}.st.bad{color:var(--bad)}
 </style>
 <section class="wrap" id="p-rol">
+  <style>.mvn{font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--mut);margin-left:8px}.mvn.on{background:var(--acc);color:#1e1528}</style>
   <div class="card">
     <style>.fest{display:grid;gap:2px;background:#fef3c7;color:#78350f;border-left:5px solid #f59e0b;border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:14px}.fest b{font-size:15px}.fb{display:inline-block;margin-top:2px;font-size:10px;font-weight:700;background:#f59e0b;color:#fff;border-radius:5px;padding:0 5px}</style>
     <div id="festivos"></div>
@@ -160,6 +164,16 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <span><i style="background:var(--soft)"></i>Vacaciones, incapacidad o permiso</span>
     </div>
     <div class="scroll"><table id="rol"></table></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:19px;margin-bottom:6px">Movimientos de la semana <span id="mv-n" class="mvn"></span></h3>
+    <p class="note">Cada cambio que haces en el rol (turno, descanso, horario, comida) y cada vacación, permiso, incapacidad o cumpleaños se anota aquí. Avisa a los supervisores con un clic: el correo lleva la lista de movimientos, cómo queda la cobertura y la malla de horarios adjunta.</p>
+    <div class="bar">
+      <button class="pri" id="mv-ol">Redactar en Outlook (con malla adjunta)</button>
+      <button id="mv-mt">Abrir en mi correo (sin adjunto)</button>
+      <label style="font-size:14px;color:var(--mut)"><input type="checkbox" id="mv-todos" style="width:18px;height:18px;vertical-align:-3px"> Incluir los ya enviados</label>
+    </div>
+    <div class="scroll"><table class="lst" id="movs"></table></div>
   </div>
 </section>
 
@@ -304,6 +318,15 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
     <p class="note">Ya están los días de descanso obligatorio del artículo 74 de la Ley Federal del Trabajo (incluida la jornada electoral del 6 de junio de 2027). Elige qué se hace cada día: <b>Se trabaja normal</b>, <b>Guardia</b> (solo trabajan los que indiques por campaña, elegidos entre quienes menos festivos han trabajado) o <b>Descansan todos</b>. El cambio se aplica al momento en la semana y en la cobertura.</p>
     <form class="form" id="f-fest" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto"><label>Fecha<input id="fe-d" type="date" required></label><label>Nombre (día de la empresa)<input id="fe-n" required placeholder="Ej.: Aniversario"></label><button class="pri">Agregar</button></form>
     <div class="scroll"><table class="lst" id="fest"></table></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:19px;margin-bottom:6px">Correo de movimientos</h3>
+    <p class="note">A quién se envía el aviso de movimientos. Separa varios correos con coma.</p>
+    <div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <label>Para<input id="co-para" type="text" placeholder="supervisor1@empresa.com, supervisor2@empresa.com"></label>
+      <label>CC (opcional)<input id="co-cc" type="text" placeholder="calidad@empresa.com"></label>
+      <label style="grid-column:1/-1">Firma<textarea id="co-firma" rows="3" style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;font:15px Inter,sans-serif" placeholder="Saludos.&#10;Chris · Supervisor ATC"></textarea></label>
+    </div>
   </div>
 </section>
 
@@ -584,7 +607,7 @@ const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet
 <cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="16">${[[0,0,0,''],[3,0,0,'l'],[1,2,1,'c'],[1,0,1,'l'],[0,0,1,'c'],[1,3,1,'c'],[1,3,1,'l'],[2,4,1,'c'],[0,0,1,'l'],[1,6,1,'c'],[2,5,1,'c'],[4,7,1,'c'],[1,8,1,'c'],[1,2,1,'c'],[0,10,1,'c'],[0,0,1,'c']].map(([fo,fi,bo,al])=>`<xf fontId="${fo}" fillId="${fi}" borderId="${bo}" applyFont="1" applyFill="1" applyBorder="1"${al?` applyAlignment="1"><alignment horizontal="${al==='c'?'center':'left'}" vertical="center" wrapText="1"/></xf>`:'/>'}`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const colL=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26|0}return s};
-function libro(sheets,nombre){
+function libro(sheets,nombre,sinDesc){
   const ws=sheets.map(sh=>{
     const rows=sh.rows.map((r,i)=>`<row r="${i+1}">`+r.map((c,j)=>{if(c==null)return'';const ref=colL(j)+(i+1),s=c.s?` s="${c.s}"`:'';
       if(c.f)return`<c r="${ref}"${s}><f>${xe(c.f)}</f></c>`;
@@ -602,7 +625,7 @@ function libro(sheets,nombre){
     {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
     {name:'xl/styles.xml',data:STYLES},
     ...ws.map((d,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:d}))];
-  const b=zip(files),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+  const b=zip(files);if(sinDesc)return{blob:b,nombre};const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
   return b;
 }
 const DLARGO=['LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO','DOMINGO'];
@@ -613,7 +636,7 @@ const txtDia=c=>c==='FEST'?'FESTIVO (descanso)':c==='DESC'?'DESCANSO':c==='8-12'
 const stDia=c=>c==='FEST'?X.cum:c==='DESC'?X.des:c==='8-12'?X.cum:c in AUS?X.aus:CORTOS.has(c)?X.cor:X.nor;
 const fdate=s=>{const d=parse(s);return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
 
-function exportSemana(){
+function exportSemana(sinDesc){
   const w=semana();if(!w){say('No hay semana seleccionada.');return}
   const l=w.lunes,J=w.jornada||jornadaDe(l),dn=i=>`${DLARGO[i]} ${parse(addD(l,i)).getDate()}${festivo(addD(l,i))?' FESTIVO':''}`;
   // hoja MALLA (proyección) con el formato del archivo de ejemplo
@@ -649,11 +672,11 @@ function exportSemana(){
   for(const a of enRol(w)){const d=w.asig[a.id],e=estado(d,J),r=d.indexOf('DESC');
     H.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:TURNO[turnoDe(a,w)].l,s:X.txt},{v:hhmm(comidaDe(a,w)),s:X.txt},{v:r>=0?DLARGO[r]:'',s:X.txt},...d.map(c=>({v:txtDia(c),s:stDia(c)})),{v:e.h,s:X.num},{v:e.t,s:X.txt},...(u=>u?[{v:fdate(u.fecha),s:X.num},{v:u.dias,s:u.dias>(S.cfg.maxDias||8)?X.neg:X.num}]:[{v:'',s:X.num},{v:'',s:X.num}])(ultimoDesc(a.id))])}
   H.push([],[{v:'Naranja claro = día corto · Morado = descanso · Amarillo = cumpleaños · Gris = vacaciones, incapacidad o permiso.'}]);
-  libro([{name:'MALLA',rows:R,cols:[31,13,13,14,13,13,13,13],merges:mg},
+  const res=libro([{name:'MALLA',rows:R,cols:[31,13,13,14,13,13,13,13],merges:mg},
          {name:'REQUERIDO VS PROYECCION',rows:Q,cols:[31,13,13,14,13,13,13,13],merges:qm},
          {name:'HORARIOS',rows:H,cols:[22,16,11,15,16,16,16,16,16,16,16,16,8,15,16,11],freeze:[1,1]}],
-        `Malla ${fdate(l).replace(/\//g,'-')} al ${fdate(addD(l,6)).replace(/\//g,'-')}.xlsx`);
-  say('Excel descargado.');
+        `Malla ${fdate(l).replace(/\//g,'-')} al ${fdate(addD(l,6)).replace(/\//g,'-')}.xlsx`,sinDesc);
+  if(sinDesc)return res;say('Excel descargado.');
 }
 
 /* ---------- historial ---------- */
@@ -725,6 +748,8 @@ function aplicarAusencia(x,quitar){
         if(d[i]!==code){d[i]=code;cambio=true}}
       else if(d[i]===code){const otra=S.aus.find(y=>y.id!==x.id&&y.asesor===a.id&&y.desde<=f&&f<=y.hasta);d[i]=otra?(otra.tipo==='CUM'?'8-12':otra.tipo):TURNO[turnoDe(a,w)].n;cambio=true}}
     if(cambio){ajustarCortos(w,a);
+      {const ds=[0,1,2,3,4,5,6].filter(i=>{const f=addD(k,i);return f>=x.desde&&f<=x.hasta});const lb=AUSL[x.tipo]||x.tipo;
+       logMov(w,{dias:ds,cuando:ds.length>1?`${DIAS[ds[0]]} ${parse(addD(k,ds[0])).getDate()} a ${DIAS[ds[ds.length-1]]} ${parse(addD(k,ds[ds.length-1])).getDate()}`:`${DIAS[ds[0]]} ${parse(addD(k,ds[0])).getDate()}`,quien:nom(a),tipo:quitar?'Se cancela: '+lb:lb,detalle:`Del ${fmt(x.desde)} al ${fmt(x.hasta)}${x.obs?' · '+x.obs:''}`})}
       if(w.comidas){const trabaja=d.some(c=>iv(c)&&c!=='8-12');if(!trabaja)w.comidas[a.id]='';else if(!w.comidas[a.id]){const op=COM[turnoDe(a,w)];w.comidas[a.id]=op[0]}}
       save('semanas/'+k,w);tocadas.push(k)}}
   return tocadas;
@@ -733,7 +758,7 @@ function aplicarAusencia(x,quitar){
 function aplicarCupos(){
   const w=semana();if(!w)return;
   if(w.editada){say('Cupos guardados. Esta semana tiene cambios a mano: pulsa “Regenerar esta semana” para aplicarlos.');return}
-  const n=generar(S.cur);n.jornada=w.jornada||n.jornada;autoCortos(n);S.sem[S.cur]=n;save('semanas/'+S.cur,n);render();
+  const n=generar(S.cur);n.jornada=w.jornada||n.jornada;n.movs=w.movs||[];n.alertasOk=w.alertasOk||[];n.festOk=w.festOk||[];autoCortos(n);S.sem[S.cur]=n;save('semanas/'+S.cur,n);render();
   say('Cupos aplicados: la semana se reacomodó y la cobertura ya está actualizada.');
 }
 // Escucha cambios de otros supervisores (Firestore)
@@ -824,16 +849,80 @@ function ultimoDesc(id,hasta){
 function celdaUlt(a){
   const u=ultimoDesc(a.id),G=S.cfg.maxDias||8;
   if(!u){const h=hoyISO();let nx=null;for(const k of Object.keys(S.sem).sort()){const d=S.sem[k].asig[a.id];if(!d)continue;for(let i=0;i<7;i++){const f=addD(k,i);if(f>=h&&(d[i]==='DESC'||d[i]==='FEST')){nx=f;break}}if(nx)break}
-    return`<td class="ud" style="color:var(--mut)">Sin registro<small>${nx?'Próximo: '+DIAS[(parse(nx).getDay()+6)%7]+' '+fmt(nx):''}</small></td>`}
+    return`<td class="ud" style="color:var(--mut)">Sin registro<small>${nx?'Próximo: '+DIAS[(parse(nx).getDay()+6)%7]+' '+parse(nx).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}</small></td>`}
   const c=u.dias>G?'var(--bad)':u.dias>=G-1?'#b45309':'var(--brand)';
-  return`<td class="ud" title="${u.fest?'Descanso por festivo':'Descanso semanal'}"><b style="color:${c}">${u.dias===0?'Hoy':u.dias===1?'Hace 1 día':'Hace '+u.dias+' días'}</b><small>${DIAS[(parse(u.fecha).getDay()+6)%7]} ${fmt(u.fecha)}${u.fest?' · festivo':''}</small></td>`;
+  return`<td class="ud" title="${u.fest?'Descanso por festivo':'Descanso semanal'}"><b style="color:${c}">${u.dias===0?'Hoy':u.dias===1?'Hace 1 día':'Hace '+u.dias+' días'}</b><small>${DIAS[(parse(u.fecha).getDay()+6)%7]} ${parse(u.fecha).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}${u.fest?' · festivo':''}</small></td>`;
 }
+/* ---------- movimientos y correo ---------- */
+const quien=()=>{try{return firebase.auth().currentUser.email}catch{return''}};
+const etq=c=>c==='DESC'?'Descanso':c==='FEST'?'Festivo (descanso)':c==='8-12'?'Cumpleaños 8:00 a 12:00':AUSL[c]?AUSL[c]:hhmm(c)||c;
+const grupo=c=>{const v=iv(c);if(!v||c==='8-12')return null;return v[0]<=9&&v[1]<=17?'M':v[0]>=11&&v[1]>=18?'V':'A'};
+function tipoMov(de,a){
+  if(a==='DESC')return'Descanso';if(de==='DESC'&&iv(a))return'Trabaja en su descanso';
+  if(a in AUS)return AUSL[a];if(de in AUS&&iv(a))return'Regresa de '+AUSL[de].toLowerCase();
+  if(a==='FEST')return'Festivo';if(a==='8-12')return'Cumpleaños';
+  if(grupo(de)&&grupo(a)&&grupo(de)!==grupo(a))return'Cambio de turno';
+  if(CORTOS.has(a))return'Día corto';return'Cambio de horario';
+}
+function logMov(w,m){w.movs=w.movs||[];w.movs.push({ts:new Date().toISOString(),por:quien(),...m})}
+function faltasDia(w,d){
+  const out=[];for(const cp of ['FIN','CHIP']){const m=S.mallas[cp];if(!m||festOff(w,d))continue;const c=cobertura(cp,w);let ini=null,mx=0;
+    HRS.forEach((h,k)=>{const f=m.req[d][k]-c[d][k];if(f>0){if(ini==null)ini=h;mx=Math.max(mx,f)}if((f<=0||k===HRS.length-1)&&ini!=null){const fin=f>0?h+1:h;out.push(`${CAMP[cp]}: falta${mx>1?'n hasta '+mx+' personas':' 1 persona'} de ${ini}:00 a ${fin}:00`);ini=null;mx=0}})}
+  return out;
+}
+function pendientes(w,todos){return(w.movs||[]).map((m,i)=>({...m,i})).filter(m=>todos||!m.env)}
+function construirCorreo(){
+  const w=semana();if(!w)return null;const todos=$('#mv-todos').checked,L=pendientes(w,todos);
+  const c=S.cfg.correo||{},per=`${parse(w.lunes).getDate()} al ${fmt(addD(w.lunes,6))}`;
+  const subject=`Movimientos de malla · semana del ${per}${L.length?` (${L.length})`:''}`;
+  const dias=[...new Set(L.flatMap(m=>m.dias||[]))].sort();
+  const imp=dias.map(d=>{const f=faltasDia(w,d);return f.length?`${DIAS[d]} ${parse(addD(w.lunes,d)).getDate()}: ${f.join('; ')}`:null}).filter(Boolean);
+  const lin=L.map(m=>`• ${m.cuando} · ${m.quien} · ${m.tipo}: ${m.detalle}`);
+  const text=[`Buen día, equipo:`,``,`Les comparto los movimientos de la malla de la semana del ${per}:`,``,...(lin.length?lin:['• Sin movimientos nuevos.']),``,
+    imp.length?'Impacto en la cobertura (personas por debajo de la malla):':'Cobertura: los días con movimientos quedan cubiertos según la malla.',...imp.map(x=>'• '+x),``,
+    `Adjunto la malla de horarios actualizada.`,``,c.firma||'Saludos.'].join('\n');
+  const td=s=>`<td style="border:1px solid #ddd;padding:6px 8px">${esc(s)}</td>`;
+  const html=`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#222"><p>Buen día, equipo:</p><p>Les comparto los movimientos de la malla de la semana del <b>${esc(per)}</b>:</p>`+
+    (L.length?`<table style="border-collapse:collapse;font-size:10.5pt"><tr style="background:#5B2A86;color:#fff"><th style="padding:6px 8px;text-align:left">Día(s)</th><th style="padding:6px 8px;text-align:left">Asesor</th><th style="padding:6px 8px;text-align:left">Movimiento</th><th style="padding:6px 8px;text-align:left">Detalle</th></tr>${L.map(m=>`<tr>${td(m.cuando)}${td(m.quien)}${td(m.tipo)}${td(m.detalle)}</tr>`).join('')}</table>`:'<p>Sin movimientos nuevos.</p>')+
+    (imp.length?`<p style="margin-top:14px"><b style="color:#d62839">Impacto en la cobertura</b> (personas por debajo de la malla):</p><ul>${imp.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p style="margin-top:14px">Cobertura: los días con movimientos quedan cubiertos según la malla.</p>')+
+    `<p>Adjunto la malla de horarios actualizada.</p><p>${esc(c.firma||'Saludos.').replace(/\n/g,'<br>')}</p></div>`;
+  return{to:c.para||'',cc:c.cc||'',subject,text,html,L,w};
+}
+const b64u=s=>btoa(unescape(encodeURIComponent(s)));
+const fold=s=>s.replace(/(.{76})/g,'$1\r\n');
+async function blobB64(b){const u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function marcarEnviados(L,w){for(const m of L)if(w.movs[m.i])w.movs[m.i].env=new Date().toISOString();save('semanas/'+w.lunes,w);renderMovs()}
+async function correoOutlook(){
+  const c=construirCorreo();if(!c)return;if(!c.to){say('Primero escribe los correos de destino en Ajustes → Correo de movimientos.');return}
+  const x=exportSemana(true),bd='mallaB'+Date.now(),dl='\r\n';
+  const eml=[`To: ${c.to}`,c.cc?`Cc: ${c.cc}`:null,`Subject: =?UTF-8?B?${b64u(c.subject)}?=`,'X-Unsent: 1','MIME-Version: 1.0',`Content-Type: multipart/mixed; boundary="${bd}"`,'',
+    `--${bd}`,'Content-Type: text/html; charset="utf-8"','Content-Transfer-Encoding: base64','',fold(b64u('<!DOCTYPE html><html><body>'+c.html+'</body></html>')),
+    `--${bd}`,`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; name="${x.nombre}"`,`Content-Disposition: attachment; filename="${x.nombre}"`,'Content-Transfer-Encoding: base64','',fold(await blobB64(x.blob)),
+    `--${bd}--`,''].filter(v=>v!==null).join(dl);
+  const b=new Blob([eml],{type:'message/rfc822'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=`Movimientos malla ${fdate(c.w.lunes).replace(/\//g,'-')}.eml`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+  marcarEnviados(c.L,c.w);say('Se descargó el borrador: ábrelo (doble clic) y Outlook lo mostrará listo para enviar con la malla adjunta.');
+}
+function correoMailto(){
+  const c=construirCorreo();if(!c)return;if(!c.to){say('Primero escribe los correos de destino en Ajustes → Correo de movimientos.');return}
+  exportSemana();
+  let body=c.text;if(body.length>1600)body=body.slice(0,1600)+'\n… (ver detalle completo en la malla adjunta)';
+  const href=`mailto:${encodeURIComponent(c.to).replace(/%40/g,'@').replace(/%2C/g,',')}?${c.cc?'cc='+encodeURIComponent(c.cc)+'&':''}subject=${encodeURIComponent(c.subject)}&body=${encodeURIComponent(body)}`;
+  window.__ultimoMailto=href;const a=document.createElement('a');a.href=href;document.body.appendChild(a);a.click();a.remove();
+  marcarEnviados(c.L,c.w);say('Se abrió tu correo y se descargó el Excel: arrástralo al correo antes de enviarlo.');
+}
+function renderMovs(){
+  const w=semana(),t=$('#movs');if(!t)return;if(!w){t.innerHTML='';return}
+  const L=(w.movs||[]).map((m,i)=>({...m,i})).reverse(),p=L.filter(m=>!m.env).length;
+  $('#mv-n').textContent=p?`${p} sin enviar`:'todo enviado';$('#mv-n').className='mvn'+(p?' on':'');
+  t.innerHTML=L.length?`<thead><tr><th>Registrado</th><th>Día(s)</th><th>Asesor</th><th>Movimiento</th><th>Detalle</th><th>Correo</th></tr></thead><tbody>`+L.map(m=>`<tr style="${m.env?'opacity:.55':''}"><td style="white-space:nowrap;font-size:12px">${new Date(m.ts).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br><span style="color:var(--mut)">${esc(m.por||'')}</span></td><td style="white-space:nowrap">${esc(m.cuando)}</td><td style="font-weight:600">${esc(m.quien)}</td><td>${esc(m.tipo)}</td><td style="font-size:13px">${esc(m.detalle)}</td><td style="font-size:12px">${m.env?'Enviado':'Pendiente'}</td></tr>`).join('')+'</tbody>':'<tr><td style="color:var(--mut)">Aún no hay movimientos en esta semana. Cada cambio que hagas en el rol o en Ausencias se anota aquí.</td></tr>';
+}
+
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
   $('#kJ').textContent=w?J+' h':'–';$('#kJs').textContent=w&&J===jornadaDe(w.lunes)?'jornada de la semana (por ley)':'jornada de la semana (manual)';
   $('#k1').textContent=L.length;
-  const f1=faltantes('FIN',w),f2=faltantes('CHIP',w),na=w?(w.alertas||[]).filter(x=>!info(x)).length+L.filter(a=>estado(w.asig[a.id],J).bad).length:0;
+  const f1=faltantes('FIN',w),f2=faltantes('CHIP',w),na=w?(w.alertas||[]).filter(x=>!info(x)&&!(w.alertasOk||[]).includes(x)).length+L.filter(a=>estado(w.asig[a.id],J).bad).length:0;
   $('#k2').textContent=f1;$('#k3').textContent=f2;$('#k4').textContent=na;
   $('#c2').classList.toggle('bad',!!f1);$('#c3').classList.toggle('bad',!!f2);$('#c4').classList.toggle('bad',!!na);
 }
@@ -843,14 +932,18 @@ function renderRol(){
   const w=semana(),t=$('#rol');
   if(!w){t.innerHTML='<tr><td>Aún no hay semanas. Pulsa “Generar semana siguiente”.</td></tr>';$('#alertas').innerHTML='';return}
   const J=w.jornada||jornadaDe(w.lunes);
-  {const F=DIAS.map((_,i)=>[i,festivo(addD(w.lunes,i))]).filter(x=>x[1]);$('#festivos').innerHTML=F.map(([i,fe])=>`<div class="fest"><b>${DIAS[i]} ${parse(addD(w.lunes,i)).getDate()} · ${esc(fe.nombre)}</b><span>${esc(recomendacion(fe,w,i))}</span></div>`).join('')}
-  $('#alertas').innerHTML=(w.alertas&&w.alertas.length?w.alertas.map(x=>`<li class="${info(x)?'ok':''}">${esc(x)}</li>`).join(''):'<li class="ok">Sin alertas del generador para esta semana.</li>');
+  {const fo=new Set(w.festOk||[]),F=DIAS.map((_,i)=>[i,festivo(addD(w.lunes,i))]).filter(x=>x[1]),oc=F.filter(([i])=>fo.has(addD(w.lunes,i)));
+   $('#festivos').innerHTML=F.filter(([i])=>!fo.has(addD(w.lunes,i))).map(([i,fe])=>`<div class="fest"><div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><b>${DIAS[i]} ${parse(addD(w.lunes,i)).getDate()} · ${esc(fe.nombre)}</b><button data-fok="${addD(w.lunes,i)}" style="min-height:30px;padding:0 10px;font-size:12px;border-radius:8px;border:1px solid #f59e0b;background:#fff;color:#78350f;flex:none">Revisado ✓</button></div><span>${esc(recomendacion(fe,w,i))}</span></div>`).join('')+
+     (oc.length?`<p style="margin:0 0 10px;font-size:13px"><button data-fver="1" style="border:0;background:none;color:var(--mut);text-decoration:underline;padding:0;min-height:0">Mostrar ${oc.length} festivo(s) revisado(s)</button></p>`:'')}
+  {const ok=new Set(w.alertasOk||[]),todas=(w.alertas||[]).map((x,i)=>({x,i})),vis=todas.filter(o=>verRev||!ok.has(o.x)),nrev=todas.filter(o=>ok.has(o.x)).length;
+   $('#alertas').innerHTML=(vis.length?vis.map(({x,i})=>{const r=ok.has(x);return`<li class="${info(x)||r?'ok':''}"${r?' style="opacity:.6"':''}><span>${esc(x)}</span><button data-al="${i}" data-acc="${r?'des':'ok'}">${r?'Volver a mostrar':'Revisado ✓'}</button></li>`}).join(''):`<li class="ok"><span>${todas.length?'Todas las alertas de esta semana ya están revisadas.':'Sin alertas del generador para esta semana.'}</span></li>`)+
+     (nrev?`<li class="lk"><button data-ver="1">${verRev?'Ocultar revisadas':'Mostrar revisadas ('+nrev+')'}</button></li>`:'')}
   let h=`<thead><tr><th>Asesor</th><th>Comida</th>${DIAS.map((d,i)=>{const fe=festivo(addD(S.cur,i));return`<th${fe?` title="${esc(fe.nombre)}" style="color:#b45309"`:''}>${d} ${parse(addD(S.cur,i)).getDate()}${fe?'<br><span class="fb">Festivo</span>':''}</th>`}).join('')}<th>Horas</th><th>Estado</th><th>Último descanso</th></tr></thead><tbody>`,last='';
   for(const a of enRol(w)){
     if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="12">${CAMP[a.campana]}</td></tr>`}
     const days=w.asig[a.id],e=estado(days,J),t_=turnoDe(a,w);
     h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${TURNO[t_].l}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_];return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${['',...new Set([...op,cm].filter(Boolean))].map(o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`).join('')}</select>`})()}</td>`+
-      days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
+      days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" data-v="${c}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
       `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td>${celdaUlt(a)}</tr>`;
   }
   t.innerHTML=h+'</tbody>';
@@ -893,6 +986,7 @@ function renderAus(){
     `<tr data-id="${esc(x.id)}"><td style="font-weight:600;font-size:14px">${esc(nm(x.asesor))}</td><td>${AUSL[x.tipo]||esc(x.tipo)}</td><td>${fmt(x.desde)}</td><td>${fmt(x.hasta)}</td><td style="font-size:13px;color:var(--mut)">${esc(x.obs||'')}</td><td><button data-del="1">Quitar</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Sin ausencias registradas.</td></tr>')+'</tbody>';
 }
 function renderAj(){
+  {const c=S.cfg.correo||{};for(const[k,id] of [['para','co-para'],['cc','co-cc'],['firma','co-firma']])if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]||''}
   renderFest();
   $('#maxDias').value=S.cfg.maxDias||8;
   for(const cp of ['FIN','CHIP']){const m=S.mallas[cp];$('#cup'+cp).innerHTML=DIAS.map((d,i)=>`<label>${d}<input type="number" min="0" data-c="${cp}" data-d="${i}" value="${m&&m.cupo?m.cupo[i]:0}"></label>`).join('')}
@@ -902,7 +996,7 @@ function render(){
   const ks=Object.keys(S.sem).sort();
   $('#semana').innerHTML=ks.map(k=>`<option value="${k}"${k===S.cur?' selected':''}>Semana del ${fmt(k)}</option>`).join('');
   const w=semana();$('#jornada').value=w?(w.jornada||jornadaDe(w.lunes)):'';
-  colores();renderKPI();renderRol();renderMalla();renderPers();renderAus();renderAj();renderHist();
+  colores();renderKPI();renderRol();renderMalla();renderPers();renderAus();renderAj();renderHist();renderMovs();
 }
 
 /* ---------- eventos ---------- */
@@ -912,7 +1006,9 @@ tabs.forEach(n=>$('#t-'+n).addEventListener('click',()=>tabs.forEach(m=>{$('#t-'
 $('#editReq').addEventListener('click',()=>{editReq=!editReq;$('#editReq').textContent=editReq?'Listo':'Editar malla requerida';renderMalla()});
 $('#res').addEventListener('change',e=>{const i=e.target;if(i.dataset.cupo==null)return;const m=S.mallas[camp];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.cupo]=Math.max(0,+i.value||0);save('mallas/'+camp,m);aplicarCupos()});
 $('#hm').addEventListener('change',e=>{const i=e.target;if(i.tagName!=='INPUT')return;const m=S.mallas[camp];m.req[+i.dataset.d][+i.dataset.k]=Math.max(0,+i.value||0);save('mallas/'+camp,m);renderKPI()});
-$('#rol').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const w=semana();w.asig[s.dataset.a][+s.dataset.d]=s.value;w.editada=true;save('semanas/'+S.cur,w);
+$('#rol').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const w=semana();
+  {const d=+s.dataset.d,de=s.dataset.v||w.asig[s.dataset.a][d],a_=S.ases.find(x=>x.id===s.dataset.a);if(de!==s.value&&a_)logMov(w,{dias:[d],cuando:`${DIAS[d]} ${parse(addD(w.lunes,d)).getDate()}`,quien:nom(a_),tipo:tipoMov(de,s.value),detalle:`${etq(de)} → ${etq(s.value)}`});s.dataset.v=s.value}
+  w.asig[s.dataset.a][+s.dataset.d]=s.value;w.editada=true;save('semanas/'+S.cur,w);renderMovs();
   const tr=s.closest('tr'),st=estado(w.asig[s.dataset.a],w.jornada||jornadaDe(w.lunes));s.className=cls(s.value);tr.querySelector('.h').textContent=st.h;const c=tr.querySelector('.st');c.textContent=st.t;c.className='st'+(st.bad?' bad':'');{const a=S.ases.find(x=>x.id===s.dataset.a),u=tr.querySelector('.ud');if(a&&u)u.outerHTML=celdaUlt(a)}renderKPI();renderMalla()});
 $('#semana').addEventListener('change',e=>{S.cur=e.target.value;render()});
 $('#jornada').addEventListener('change',e=>{const w=semana();if(!w)return;w.jornada=+e.target.value||jornadaDe(w.lunes);autoCortos(w);save('semanas/'+S.cur,w);render()});
@@ -922,6 +1018,15 @@ $('#gen').addEventListener('click',()=>{
   const l=last?addD(last,7):(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)})();
   const w=generar(l);autoCortos(w);S.sem[l]=w;S.cur=l;save('semanas/'+l,w);render();
   say(`Semana del ${fmt(l)} generada (${w.jornada} h). Revisa las alertas, si hay.`)});
+let verRev=false;
+$('#alertas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=semana();if(!w)return;
+  if(b.dataset.ver){verRev=!verRev;renderRol();return}
+  const x=(w.alertas||[])[+b.dataset.al];if(x==null)return;w.alertasOk=w.alertasOk||[];
+  if(b.dataset.acc==='ok'){if(!w.alertasOk.includes(x))w.alertasOk.push(x)}else w.alertasOk=w.alertasOk.filter(y=>y!==x);
+  save('semanas/'+S.cur,w);renderRol();renderKPI()});
+$('#festivos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=semana();if(!w)return;
+  if(b.dataset.fver)w.festOk=[];else{w.festOk=w.festOk||[];if(!w.festOk.includes(b.dataset.fok))w.festOk.push(b.dataset.fok)}
+  save('semanas/'+S.cur,w);renderRol()});
 let armedDel=0;
 $('#borrar').addEventListener('click',()=>{const k=S.cur;if(!k)return;
   const later=Object.keys(S.sem).filter(x=>x>k).length;
@@ -933,11 +1038,11 @@ let armed=0;
 $('#regen').addEventListener('click',()=>{const w=semana();if(!w)return;
   if(w.editada&&!armed){armed=1;$('#regen').textContent='Tiene cambios manuales: pulsa otra vez para regenerar';setTimeout(()=>{armed=0;$('#regen').textContent='Regenerar esta semana'},5000);return}
   armed=0;$('#regen').textContent='Regenerar esta semana';
-  const n=generar(S.cur);n.jornada=w.jornada||n.jornada;autoCortos(n);S.sem[S.cur]=n;save('semanas/'+S.cur,n);render();say('Semana regenerada con las ausencias y la rotación actuales.')});
-$('#xls').addEventListener('click',exportSemana);
+  const n=generar(S.cur);n.jornada=w.jornada||n.jornada;n.movs=w.movs||[];n.alertasOk=w.alertasOk||[];n.festOk=w.festOk||[];autoCortos(n);S.sem[S.cur]=n;logMov(n,{dias:[],cuando:'Toda la semana',quien:'—',tipo:'Semana regenerada',detalle:'Se recalcularon descansos, turnos y días cortos'});save('semanas/'+S.cur,n);render();say('Semana regenerada con las ausencias y la rotación actuales.')});
+$('#xls').addEventListener('click',()=>exportSemana());
 $('#h-x').addEventListener('click',exportHist);
 $('#h-a').addEventListener('change',renderHist);
-$('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.com)return;const w=semana();w.comidas=w.comidas||{};w.comidas[s.dataset.com]=s.value;w.editada=true;save('semanas/'+S.cur,w);e.stopImmediatePropagation()},true);
+$('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.com)return;const w=semana();w.comidas=w.comidas||{};{const a_=S.ases.find(x=>x.id===s.dataset.com),de=(w.comidas||{})[s.dataset.com]||'';setTimeout(renderMovs,0);if(a_&&de!==s.value)logMov(w,{dias:[],cuando:'Toda la semana',quien:nom(a_),tipo:'Cambio de comida',detalle:`${hhmm(de)||'—'} → ${hhmm(s.value)||'sin comida'}`})}w.comidas[s.dataset.com]=s.value;w.editada=true;save('semanas/'+S.cur,w);e.stopImmediatePropagation()},true);
 $('#copiar').addEventListener('click',async()=>{const w=semana();if(!w)return;const J=w.jornada||jornadaDe(w.lunes);
   const rows=[['Asesor','Campaña','Turno','Comida',...DIAS.map((d,i)=>d+' '+addD(S.cur,i)),'Horas','Estado'].join('\t')];
   for(const a of enRol(w)){const e=estado(w.asig[a.id],J);rows.push([nom(a),CAMP[a.campana],TURNO[turnoDe(a,w)].l,comidaDe(a,w),...w.asig[a.id],e.h,e.t].join('\t'))}
@@ -971,6 +1076,10 @@ $('#fest').addEventListener('change',e=>{const i=e.target,f=i.closest('tr').data
   if(k==='modo')guardarFest(f,{modo:i.value,nombre:fe.nombre,g:fe.g||{FIN:0,CHIP:0}});else guardarFest(f,{g:{...(fe.g||{FIN:0,CHIP:0}),[k]:Math.max(0,+i.value||0)}})});
 $('#fest').addEventListener('click',e=>{if(!e.target.dataset.borrar)return;const f=e.target.closest('tr').dataset.f;guardarFest(f,{borrado:true,modo:'labora'})});
 $('#f-fest').addEventListener('submit',e=>{e.preventDefault();const f=$('#fe-d').value,n=$('#fe-n').value.trim();if(!f||!n)return;e.target.reset();guardarFest(f,{nombre:n,modo:'labora',borrado:false,g:{FIN:0,CHIP:0}})});
+for(const[k,id] of [['para','co-para'],['cc','co-cc'],['firma','co-firma']])$('#'+id).addEventListener('change',e=>{S.cfg.correo={...(S.cfg.correo||{}),[k]:e.target.value.trim()};save('config/general',S.cfg);say('Correo guardado.')});
+$('#mv-ol').addEventListener('click',()=>correoOutlook().catch(e=>say('No se pudo armar el correo: '+(e.message||e))));
+$('#mv-mt').addEventListener('click',correoMailto);
+$('#mv-todos').addEventListener('change',renderMovs);
 $('#col-r').addEventListener('click',()=>{S.cfg.colores={...DEFCOL};colores();save('config/general',S.cfg)});
 
 /* ---------- carga ---------- */
@@ -1057,7 +1166,7 @@ function renderTablero(){
   box.innerHTML=h+'</tbody>';
 }
 
-window.__malla={S,cobertura};
+window.__malla={S,cobertura,construirCorreo};
 arrancar();
 }
 </script>
