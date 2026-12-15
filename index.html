@@ -370,7 +370,7 @@ const jornadaDe=l=>{const y=parse(addD(l,6)).getFullYear();return y<=2026?48:y>=
 const timers={};
 function save(path,data){
   if(!db){say('Sin conexión: este cambio no se guardará.');return}
-  clearTimeout(timers[path]);
+  LW[path]=Date.now();clearTimeout(timers[path]);
   timers[path]=setTimeout(async()=>{
     try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));$('#sync').textContent='Guardado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}
     catch(e){say('No se pudo guardar ('+(e&&e.message||e)+').')}
@@ -681,6 +681,62 @@ function exportHist(){
   say('Historial descargado.');
 }
 
+const LW={};
+/* ---------- cambios en tiempo real ---------- */
+// Ajusta los días cortos de UNA persona sin mover a los demás
+function ajustarCortos(w,a){
+  const J=w.jornada||jornadaDe(w.lunes),t=turnoDe(a,w),n=TURNO[t].n,d=w.asig[a.id];if(!d)return;
+  let h=d.reduce((s,c)=>s+horas(c),0);
+  for(let i=0;i<7&&h<J;i++)if(CORTOS.has(d[i])&&h+2<=J){d[i]=n;h+=2}
+  if(h<=J)return;
+  const need=a.campana==='ADM'?null:S.mallas[a.campana]&&S.mallas[a.campana].req,cov=cobertura(a.campana,w);
+  while(h>J){
+    let best=null,bc=Infinity;
+    for(let i=0;i<7;i++){if(d[i]!==n)continue;
+      for(const o of TURNO[t].c){const v=iv(n),x=iv(o);let c=0;
+        HRS.forEach((hr,k)=>{if(v[0]<=hr&&hr<v[1]&&!(x[0]<=hr&&hr<x[1])&&need){const q=need[i][k],p=cov[i][k];c+=Math.max(0,q-(p-1))**3-Math.max(0,q-p)**3}});
+        if(c<bc){bc=c;best=[i,o]}}}
+    if(!best)break;d[best[0]]=best[1];h-=2;
+  }
+}
+// Aplica (o quita) una ausencia en todas las semanas guardadas que toca
+function aplicarAusencia(x,quitar){
+  const a=S.ases.find(y=>y.id===x.asesor);if(!a)return[];const code=x.tipo==='CUM'?'8-12':x.tipo,tocadas=[];
+  for(const k of Object.keys(S.sem)){const fin=addD(k,6);if(x.hasta<k||x.desde>fin)continue;
+    const w=S.sem[k],d=w.asig[a.id];if(!d)continue;let cambio=false;
+    for(let i=0;i<7;i++){const f=addD(k,i);if(f<x.desde||f>x.hasta)continue;
+      if(!quitar){if(d[i]==='DESC'){if(a.campana==='FIN'){w.alertas=w.alertas||[];const t=`${nom(a)}: su descanso (${DIAS[i]}) cae en su ausencia. Pulsa Regenerar si quieres reubicarlo.`;if(!w.alertas.includes(t))w.alertas.push(t)}continue}
+        if(d[i]!==code){d[i]=code;cambio=true}}
+      else if(d[i]===code){const otra=S.aus.find(y=>y.id!==x.id&&y.asesor===a.id&&y.desde<=f&&f<=y.hasta);d[i]=otra?(otra.tipo==='CUM'?'8-12':otra.tipo):TURNO[turnoDe(a,w)].n;cambio=true}}
+    if(cambio){ajustarCortos(w,a);
+      if(w.comidas){const trabaja=d.some(c=>iv(c)&&c!=='8-12');if(!trabaja)w.comidas[a.id]='';else if(!w.comidas[a.id]){const op=COM[turnoDe(a,w)];w.comidas[a.id]=op[0]}}
+      save('semanas/'+k,w);tocadas.push(k)}}
+  return tocadas;
+}
+// Al cambiar cupos, rehace los descansos de la semana si no tiene cambios a mano
+function aplicarCupos(){
+  const w=semana();if(!w)return;
+  if(w.editada){say('Cupos guardados. Esta semana tiene cambios a mano: pulsa “Regenerar esta semana” para aplicarlos.');return}
+  const n=generar(S.cur);n.jornada=w.jornada||n.jornada;autoCortos(n);S.sem[S.cur]=n;save('semanas/'+S.cur,n);render();
+  say('Cupos aplicados: la semana se reacomodó y la cobertura ya está actualizada.');
+}
+// Escucha cambios de otros supervisores (Firestore)
+let vivo=false;
+function escuchar(fs){
+  if(vivo||!fs.collection('semanas').onSnapshot)return;vivo=true;
+  const map={semanas:(id,v)=>{if(v){const asig={};for(const k in v.asig)asig[k]=[...v.asig[k]];S.sem[v.lunes||id]={turnos:{},alertas:[],...v,asig}}else delete S.sem[id]},
+    ausencias:(id,v)=>{S.aus=S.aus.filter(x=>x.id!==id);if(v)S.aus.push({...v,id:v.id||id})},
+    asesores:(id,v)=>{S.ases=S.ases.filter(x=>x.id!==id);if(v)S.ases.push({...v,id:v.id||id})},
+    mallas:(id,v)=>{if(v)S.mallas[v.campana||id]={...v}}};
+  let t=null;
+  for(const c of Object.keys(map))fs.collection(c).onSnapshot(sn=>{
+    if(sn.metadata&&sn.metadata.hasPendingWrites)return;let n=0;
+    sn.docChanges().forEach(ch=>{if(ch.doc.metadata&&ch.doc.metadata.hasPendingWrites)return;if(Date.now()-(LW[c+'/'+ch.doc.id]||0)<6000)return;map[c](ch.doc.id,ch.type==='removed'?null:dec(ch.doc.data()));n++});
+    if(!n)return;clearTimeout(t);t=setTimeout(pintar,300)},e=>console.warn(e));
+  function pintar(){const ae=document.activeElement;if(ae&&/SELECT|INPUT|TEXTAREA/.test(ae.tagName)&&ae.id!=='semana'){t=setTimeout(pintar,1500);return}
+    if(!S.cur||!S.sem[S.cur]){const ks=Object.keys(S.sem).sort();S.cur=ks[ks.length-1]||null}render();$('#sync').textContent='Actualizado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}
+}
+
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -720,6 +776,7 @@ function renderMalla(){
   const rows=[['Franjas con faltante',d=>HRS.filter((_,k)=>c[d][k]<m.req[d][k]).length,1],
     ['Personas faltantes (suma)',d=>HRS.reduce((s,_,k)=>s+Math.max(0,m.req[d][k]-c[d][k]),0),1],
     ['Horas en turno · programado',d=>c[d].reduce((a,b)=>a+b,0)],['Horas en turno · requerido',d=>m.req[d].reduce((a,b)=>a+b,0)],
+    ['Cupo de descansos',d=>`<input type="number" min="0" data-cupo="${d}" value="${(m.cupo||[])[d]??0}" aria-label="Cupo ${DIAS[d]}" style="width:52px;min-height:34px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--card)">`],
     ['Descansos',d=>L.filter(a=>w.asig[a.id][d]==='DESC').length],['Ausencias',d=>L.filter(a=>w.asig[a.id][d] in AUS).length],
     ['Días cortos',d=>L.filter(a=>CORTOS.has(w.asig[a.id][d])).length]];
   r.innerHTML=`<thead><tr><th></th>${DIAS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`+rows.map(([n,f,b])=>`<tr><td>${n}</td>${DIAS.map((_,d)=>{const v=f(d);return`<td class="${b&&v?'bad':''}">${v}</td>`}).join('')}</tr>`).join('')+'</tbody>';
@@ -760,6 +817,7 @@ const tabs=['rol','malla','aus','pers','hist','aj'];
 tabs.forEach(n=>$('#t-'+n).addEventListener('click',()=>tabs.forEach(m=>{$('#t-'+m).setAttribute('aria-selected',m===n);$('#p-'+m).hidden=m!==n})));
 ['FIN','CHIP'].forEach(c=>$('#c-'+c).addEventListener('click',()=>{camp=c;$('#c-FIN').setAttribute('aria-pressed',c==='FIN');$('#c-CHIP').setAttribute('aria-pressed',c==='CHIP');renderMalla()}));
 $('#editReq').addEventListener('click',()=>{editReq=!editReq;$('#editReq').textContent=editReq?'Listo':'Editar malla requerida';renderMalla()});
+$('#res').addEventListener('change',e=>{const i=e.target;if(i.dataset.cupo==null)return;const m=S.mallas[camp];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.cupo]=Math.max(0,+i.value||0);save('mallas/'+camp,m);aplicarCupos()});
 $('#hm').addEventListener('change',e=>{const i=e.target;if(i.tagName!=='INPUT')return;const m=S.mallas[camp];m.req[+i.dataset.d][+i.dataset.k]=Math.max(0,+i.value||0);save('mallas/'+camp,m);renderKPI()});
 $('#rol').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const w=semana();w.asig[s.dataset.a][+s.dataset.d]=s.value;w.editada=true;save('semanas/'+S.cur,w);
   const tr=s.closest('tr'),st=estado(w.asig[s.dataset.a],w.jornada||jornadaDe(w.lunes));s.className=cls(s.value);tr.querySelector('.h').textContent=st.h;const c=tr.querySelector('.st');c.textContent=st.t;c.className='st'+(st.bad?' bad':'');renderKPI();renderMalla()});
@@ -804,10 +862,12 @@ $('#au-t').addEventListener('change',()=>{if($('#au-t').value==='CUM'&&$('#au-d'
 $('#au-d').addEventListener('change',()=>{if($('#au-t').value==='CUM'||!$('#au-h').value)$('#au-h').value=$('#au-d').value});
 $('#f-aus').addEventListener('submit',e=>{e.preventDefault();const d=$('#au-d').value,h=$('#au-h').value;if(!d||!h||h<d){say('Revisa las fechas.');return}
   const id='x'+Date.now().toString(36),x={id,asesor:$('#au-a').value,tipo:$('#au-t').value,desde:d,hasta:h,obs:$('#au-o').value.trim()};
-  S.aus.push(x);save('ausencias/'+id,x);e.target.reset();renderAus();say('Ausencia registrada. Se aplica al generar o regenerar la semana.')});
-$('#aus').addEventListener('click',e=>{if(!e.target.dataset.del)return;const id=e.target.closest('tr').dataset.id;S.aus=S.aus.filter(x=>x.id!==id);del('ausencias/'+id);renderAus()});
+  S.aus.push(x);save('ausencias/'+id,x);e.target.reset();const t=aplicarAusencia(x,false);render();
+  say(t.length?`Ausencia aplicada en ${t.length===1?'la semana del '+fmt(t[0]):t.length+' semanas'}: la cobertura ya está actualizada.`:'Ausencia registrada. Se aplicará sola cuando generes esa semana.')});
+$('#aus').addEventListener('click',e=>{if(!e.target.dataset.del)return;const id=e.target.closest('tr').dataset.id,x=S.aus.find(y=>y.id===id);S.aus=S.aus.filter(y=>y.id!==id);del('ausencias/'+id);
+  const t=x?aplicarAusencia(x,true):[];render();say(t.length?'Ausencia quitada: el asesor regresó a su horario y la cobertura ya está actualizada.':'Ausencia quitada.')});
 document.querySelector('#p-aj').addEventListener('change',e=>{const i=e.target;
-  if(i.dataset.c){const m=S.mallas[i.dataset.c];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.d]=Math.max(0,+i.value||0);save('mallas/'+i.dataset.c,m);return}
+  if(i.dataset.c){const m=S.mallas[i.dataset.c];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.d]=Math.max(0,+i.value||0);save('mallas/'+i.dataset.c,m);aplicarCupos();return}
   if(i.id==='maxDias'){S.cfg.maxDias=Math.min(13,Math.max(7,+i.value||8));save('config/general',S.cfg);return}
   if(i.id==='col-b'||i.id==='col-a'){S.cfg.colores={brand:$('#col-b').value,acc:$('#col-a').value};colores();save('config/general',S.cfg)}});
 $('#bk-d').addEventListener('click',async()=>{if(!db)return;const b=new Blob([JSON.stringify(await db.all(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='malla-respaldo-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);say('Respaldo descargado.')});
@@ -857,7 +917,7 @@ async function arrancar(){
     if(!u){db=null;$('#who').hidden=true;gate('login');$('#sync').textContent='Inicia sesión para ver la malla.';return}
     gate(null);$('#who').hidden=false;$('#who-e').textContent=u.email;
     db=fireDB(firebase.firestore());
-    try{await recargar();$('#sync').textContent=S.ases.length?'Conectado · los cambios se guardan solos en Firebase':'Base de datos vacía.';ofrecerSubida()}
+    try{await recargar();escuchar(firebase.firestore());$('#sync').textContent=S.ases.length?'Conectado · los cambios se guardan solos en Firebase':'Base de datos vacía.';ofrecerSubida()}
     catch(e){const den=/permission|insufficient/i.test(e.code||e.message||'');
       $('#sync').textContent=den?'Tu correo no tiene permiso para esta malla. Pide que lo agreguen a las reglas de Firestore.':'Error al leer Firebase: '+(e.message||e)}
   });
@@ -900,6 +960,7 @@ function renderTablero(){
   box.innerHTML=h+'</tbody>';
 }
 
+window.__malla={S,cobertura};
 arrancar();
 }
 </script>
