@@ -129,6 +129,7 @@ th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertic
 th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 #rol td.n{font-weight:600;font-size:14px;min-width:210px}
 #rol td.n small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+#rol select.tsel{width:auto;min-height:26px;font-size:12px;padding:0 2px;border:1px dashed var(--line);background:transparent;color:var(--mut);font-weight:600}
 #rol .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--brandt);color:var(--brand)}
 #rol tr.g td{border-bottom:0;padding:20px 6px 8px;font-family:Poppins,sans-serif;font-weight:700;font-size:19px;color:var(--brand)}
 #rol select{width:76px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;padding:0 3px;font-variant-numeric:tabular-nums}
@@ -458,6 +459,10 @@ function generar(l){
     const pt=prev&&prev.asig[a.id]?turnoDe(a,prev):null;
     w.turnos[a.id]=pt&&a.rota!==false?(pt==='M'?'V':'M'):(pt||a.turno);
   }
+  // turnos cambiados a mano en esta semana: se respetan al regenerar
+  const man={...((S.sem[l]&&S.sem[l].turnosManual)||{})};
+  for(const id in man)if(w.turnos[id]&&man[id]!=='A')w.turnos[id]=man[id];
+  w.turnosManual=man;
   // 2. descansos
   const rest={};
   for(const a of ppl){
@@ -523,6 +528,7 @@ function generar(l){
     const want={};for(const a of chip)want[a.id]=w.turnos[a.id];
     let best=null,bc=Infinity;
     for(let mask=0;mask<(1<<chip.length);mask++){
+      if(chip.some((a,i)=>man[a.id]&&((mask>>i)&1)))continue;
       chip.forEach((a,i)=>{const t=want[a.id];w.turnos[a.id]=(mask>>i)&1?(t==='M'?'V':'M'):t;w.asig[a.id]=DIAS.map((_,d)=>codA(ausM[a.id][d])||(d===rest[a.id]?'DESC':TURNO[w.turnos[a.id]].n))});
       const c=cobertura('CHIP',w);let f=0;DIAS.forEach((_,d)=>HRS.forEach((_,k)=>{f+=Math.max(0,mc.req[d][k]-c[d][k])}));
       let bits=0;for(let x=mask;x;x>>=1)bits+=x&1;const v=f*1000+bits;if(v<bc){bc=v;best=mask}}
@@ -942,7 +948,7 @@ function renderRol(){
   for(const a of enRol(w)){
     if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="12">${CAMP[a.campana]}</td></tr>`}
     const days=w.asig[a.id],e=estado(days,J),t_=turnoDe(a,w);
-    h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${TURNO[t_].l}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_];return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${['',...new Set([...op,cm].filter(Boolean))].map(o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`).join('')}</select>`})()}</td>`+
+    h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${a.campana==='ADM'?TURNO[t_].l:`<select class="tsel" data-t="${esc(a.id)}" aria-label="Turno de ${esc(nom(a))} esta semana"><option value="M"${t_==='M'?' selected':''}>Mañana</option><option value="V"${t_==='V'?' selected':''}>Tarde</option></select>`}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_];return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${['',...new Set([...op,cm].filter(Boolean))].map(o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`).join('')}</select>`})()}</td>`+
       days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" data-v="${c}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
       `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td>${celdaUlt(a)}</tr>`;
   }
@@ -1018,6 +1024,19 @@ $('#gen').addEventListener('click',()=>{
   const l=last?addD(last,7):(()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)})();
   const w=generar(l);autoCortos(w);S.sem[l]=w;S.cur=l;save('semanas/'+l,w);render();
   say(`Semana del ${fmt(l)} generada (${w.jornada} h). Revisa las alertas, si hay.`)});
+const MAPT={M:{'8-17':'11-20','8-15':'11-18','10-17':'13-20'},V:{'11-20':'8-17','11-18':'8-15','13-20':'10-17'}};
+function cambiarTurnoSemana(w,a,nuevo){
+  const viejo=turnoDe(a,w);if(viejo===nuevo||!w.asig[a.id])return;
+  w.turnos=w.turnos||{};w.turnos[a.id]=nuevo;w.turnosManual=w.turnosManual||{};w.turnosManual[a.id]=nuevo;
+  w.asig[a.id]=w.asig[a.id].map(c=>MAPT[viejo]&&MAPT[viejo][c]||c);
+  if(w.comidas&&w.comidas[a.id]){const i=COM[viejo].indexOf(w.comidas[a.id]);w.comidas[a.id]=COM[nuevo][i>=0?i:0]}
+  logMov(w,{dias:[0,1,2,3,4,5,6].filter(i=>iv(w.asig[a.id][i])),cuando:'Toda la semana',quien:nom(a),tipo:'Cambio de turno',detalle:`${TURNO[viejo].l} → ${TURNO[nuevo].l} toda la semana`});
+  w.alertas=(w.alertas||[]).filter(x=>!x.includes(`${nom(a)} se queda en`));
+  w.editada=true;
+}
+$('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.t)return;e.stopImmediatePropagation();const w=semana(),a=S.ases.find(x=>x.id===s.dataset.t);if(!w||!a)return;
+  cambiarTurnoSemana(w,a,s.value);save('semanas/'+S.cur,w);render();
+  const f=faltantes(a.campana,w);say(`${nom(a)} pasó a ${TURNO[s.value].l.toLowerCase()} toda la semana.`+(f?` Ojo: ${CAMP[a.campana]} queda con ${f} franja(s) con faltante; revisa Cobertura por hora.`:' La cobertura sigue completa.'))},true);
 let verRev=false;
 $('#alertas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=semana();if(!w)return;
   if(b.dataset.ver){verRev=!verRev;renderRol();return}
