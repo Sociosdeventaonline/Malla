@@ -38,7 +38,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 </style>
 <header class="hero">
   <div class="wrap">
-    <div><h1>Malla horaria</h1><p id="sub">Contact Center · Financiamiento, CHIP y Administración</p><div id="sync">Conectando…</div></div>
+    <div><h1>Malla horaria</h1><p id="sub">Contact Center · Financiamiento, CHIP y Administración</p><div id="sync">Conectando…</div><div id="who" hidden style="font-size:13px;margin-top:6px"><span id="who-e"></span> · <button id="salir" style="min-height:30px;padding:0 10px;border:0;border-radius:8px;font-size:13px;background:#fff;color:#1e1528">Salir</button></div></div>
     <div class="wk">
       <select id="semana" aria-label="Semana"></select>
       <button class="acc" id="gen">Generar semana siguiente</button>
@@ -54,6 +54,39 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .kpi .bad b{color:var(--bad)}
 @media(max-width:860px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .card:first-child{grid-column:1/-1}}
 </style>
+<style>
+#gate{position:fixed;inset:0;z-index:50;background:color-mix(in srgb,var(--brand) 92%,#000);display:grid;place-items:center;padding:20px;overflow:auto}
+#gate[hidden],#g-setup[hidden],#g-login[hidden]{display:none}
+#gate .card{width:min(560px,100%)}
+#gate h2{font-size:26px;color:var(--brand);margin-bottom:8px}
+#gate textarea,#gate input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;font:14px/1.4 ui-monospace,Consolas,monospace}
+#gate input{font:16px Inter,sans-serif;min-height:46px;margin:4px 0 10px}
+#gate ol{padding-left:20px;font-size:14px;margin:8px 0 12px}
+#g-msg{color:var(--bad);font-weight:600;font-size:14px;min-height:20px;margin:8px 0}
+#subir{margin-top:14px}
+</style>
+<div id="gate" hidden>
+  <div class="card">
+    <div id="g-setup" hidden>
+      <h2>Conectar con Firebase</h2>
+      <ol>
+        <li>En la consola de Firebase abre <b>Configuración del proyecto → General → Tus apps</b>.</li>
+        <li>Copia el bloque <b>const firebaseConfig = { … }</b> y pégalo aquí.</li>
+      </ol>
+      <textarea id="g-cfg" rows="9" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  …&#10;};"></textarea>
+      <div id="g-msg"></div>
+      <button class="pri" id="g-con">Conectar</button>
+    </div>
+    <form id="g-login" hidden>
+      <h2>Malla horaria</h2>
+      <p class="note">Entra con el correo y la contraseña que te dieron de alta en Firebase.</p>
+      <label class="note" for="g-e">Correo</label><input id="g-e" type="email" autocomplete="username" required>
+      <label class="note" for="g-p">Contraseña</label><input id="g-p" type="password" autocomplete="current-password" required>
+      <div id="g-msg2"></div><button class="pri" style="width:100%">Entrar</button>
+      <p style="margin:12px 0 0;font-size:13px"><button type="button" id="g-cambiar" style="border:0;background:none;color:var(--mut);padding:0;min-height:0;text-decoration:underline">Cambiar la conexión de Firebase</button></p>
+    </form>
+  </div>
+</div>
 <section class="wrap"><div class="kpi">
   <div class="card"><b id="kJ">–</b><span id="kJs">jornada de la semana</span></div>
   <div class="card"><b id="k1">–</b><span>asesores en el rol</span></div>
@@ -72,11 +105,13 @@ nav button[aria-selected=true]{background:var(--brand);color:#fff}
 .alerts li.ok{background:var(--brandt);color:var(--brand)}
 </style>
 <div class="wrap">
+  <div class="card" id="subir" hidden><span id="subir-t"></span> <button class="pri" id="subir-b" style="margin-left:8px">Subir a Firebase</button></div>
   <nav role="tablist">
     <button role="tab" id="t-rol" aria-selected="true">Rol semanal</button>
     <button role="tab" id="t-malla" aria-selected="false">Cobertura por hora</button>
     <button role="tab" id="t-aus" aria-selected="false">Ausencias</button>
     <button role="tab" id="t-pers" aria-selected="false">Personal</button>
+    <button role="tab" id="t-hist" aria-selected="false">Historial</button>
     <button role="tab" id="t-aj" aria-selected="false">Ajustes</button>
   </nav>
   <div id="msg" aria-live="polite"></div>
@@ -107,6 +142,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
     <div class="bar">
       <button class="pri" id="regen">Regenerar esta semana</button>
       <button id="auto">Solo reacomodar días cortos</button>
+      <button class="acc" id="xls">Exportar a Excel</button>
       <button id="copiar">Copiar para Excel</button>
       <button id="borrar" style="color:var(--bad);border-color:var(--badt)">Eliminar esta semana</button>
       <label style="font-size:14px;color:var(--mut)">Jornada <input id="jornada" type="number" min="30" max="48" step="2" style="width:64px;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 6px;background:var(--card)"> h</label>
@@ -181,11 +217,11 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <label>Nombre<input id="a-n" required></label>
       <label>Campaña<select id="a-c"><option value="FIN">Financiamiento</option><option value="CHIP">CHIP</option><option value="ADM">Administración</option></select></label>
       <label>Turno de inicio<select id="a-t"><option value="M">Mañana 8-17</option><option value="V">Tarde 11-20</option><option value="A">Admin 9-18</option></select></label>
-      <label>Comida<input id="a-co" placeholder="13-14"></label>
+      <label>Comida fija<input id="a-co" placeholder="auto"></label>
       <label>Descanso inicial<select id="a-d"></select></label>
       <button class="pri">Agregar</button>
     </form>
-    <p class="note">Los nombres quedan guardados: no se capturan cada semana. En el rol se muestra el primer nombre y la inicial del primer apellido; si alguno sale mal (por ejemplo, con dos nombres y un solo apellido), escríbelo en “Se muestra como”. “Rota turno” cambia mañana ↔ tarde cada semana. Dar de baja saca a la persona de las semanas nuevas y conserva su historial.</p>
+    <p class="note">Los nombres quedan guardados: no se capturan cada semana. La comida se asigna sola cada semana según el turno (mañana 13-14 o 14-15; tarde 15-16 o 16-17), repartida para que no se junten y alternando con la vez anterior; pon “Comida fija” solo si alguien siempre come a la misma hora. En el rol se muestra el primer nombre y la inicial del primer apellido; si alguno sale mal (por ejemplo, con dos nombres y un solo apellido), escríbelo en “Se muestra como”. “Rota turno” cambia mañana ↔ tarde cada semana. Dar de baja saca a la persona de las semanas nuevas y conserva su historial.</p>
     <div class="scroll"><table class="lst" id="pers"></table></div>
   </div>
 </section>
@@ -199,7 +235,33 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 .col{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .col input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
 .rules{margin:0;padding-left:20px;font-size:14px}.rules li{margin:4px 0}
+#tablero td,#tablero th{text-align:center;padding:4px 5px;font-size:13px;white-space:nowrap}
+#tablero td.n{text-align:left;font-weight:600}
+#tablero tr.g td{text-align:left;font-family:Poppins,sans-serif;font-weight:700;font-size:16px;color:var(--brand);padding-top:14px}
+#tablero td.fs{background:var(--brandt);color:var(--brand);font-weight:700}
+#tablero td.rep{box-shadow:inset 0 0 0 2px var(--bad);color:var(--bad);font-weight:800}
+#tablero td.gap{background:#fde8cc;color:#b45309;font-weight:800}
+#tablero td.x{color:var(--mut)}
+#tablero .sum{background:var(--soft);font-variant-numeric:tabular-nums}
+#tablero td.sum.bad{color:var(--bad);font-weight:800}
 </style>
+<section class="wrap" id="p-hist" hidden>
+  <div class="card">
+    <div class="bar">
+      <select id="h-a" aria-label="Asesor" style="min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;font-size:16px;max-width:100%"></select>
+      <button class="acc" id="h-x">Exportar historial a Excel</button>
+    </div>
+    <div id="tab-wrap">
+      <h3 style="font-size:19px;margin:4px 0 6px">Tablero de descansos</h3>
+      <p class="note">Últimas 16 semanas. <span style="color:var(--brand);font-weight:700">Morado</span>: fin de semana · <span style="color:var(--bad);font-weight:700">Rojo</span>: repite el día de la semana anterior · <span style="color:#b45309;font-weight:700">Naranja</span>: pasaron más días de los permitidos desde el descanso anterior. A la derecha, el total de todo el historial.</p>
+      <div class="scroll"><table id="tablero"></table></div>
+      <h3 style="font-size:19px;margin:22px 0 6px">Detalle por semana</h3>
+    </div>
+    <p class="note" id="h-res"></p>
+    <div class="scroll"><table class="lst" id="hist"></table></div>
+  </div>
+</section>
+
 <section class="wrap" id="p-aj" hidden>
   <div class="grid2">
     <div class="card">
@@ -217,7 +279,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
         <button id="col-r">Restablecer</button>
       </div>
       <h3 style="font-size:19px;margin:22px 0 8px">Respaldo</h3>
-      <p class="note">Los datos viven en este navegador. Descarga un respaldo cada semana y úsalo para pasar la malla a otra computadora.</p>
+      <p class="note">Los datos viven en tu base de datos de Firebase. Aquí puedes descargar una copia, o importar un respaldo .json: se suma a lo que ya hay y reemplaza los registros con el mismo nombre.</p>
       <div class="col"><button id="bk-d">Descargar respaldo</button><label class="note" style="margin:0"><span style="display:block">Importar respaldo (.json)</span><input type="file" id="bk-i" accept=".json,application/json"></label></div>
       <h3 style="font-size:19px;margin:22px 0 8px">Reglas automáticas</h3>
       <ul class="rules">
@@ -237,7 +299,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 <style>
 footer{margin:40px 0 28px;font-size:13px;color:var(--mut)}
 </style>
-<footer class="wrap">Los datos se guardan solo en este navegador; descarga un respaldo con frecuencia. Horas trabajadas = salida − entrada − 1 h de comida. La cobertura cuenta personas en turno (quien come cuenta como presente).</footer>
+<footer class="wrap">Los datos se guardan en Firebase y solo los ven los correos autorizados. Horas trabajadas = salida − entrada − 1 h de comida. La cobertura cuenta personas en turno (quien come cuenta como presente).</footer>
 
 <script>
 {
@@ -380,7 +442,7 @@ function generar(l){
   const cost=(a,d)=>{
     const h=historial(a.id,l).filter(x=>x.r>=0),last=h.length?h[h.length-1].r:a.descansoInicial;
     let c=0;
-    if(last===d)c+=d>=5?120:d===1?40:15;
+    if(last===d)c+=d>=5?160:90;
     const pk=addD(l,-7),pr=S.sem[pk]&&S.sem[pk].asig[a.id]?S.sem[pk].asig[a.id].indexOf('DESC'):-1;
     if(pr>=0){const gap=7+d-pr,G=S.cfg.maxDias||8;if(gap>G)c+=250*(gap-G)+(gap>=14?2000:0)}
     const fds=h.map(x=>x.r>=5);let sin=0;for(let i=fds.length-1;i>=0&&!fds[i];i--)sin++;
@@ -431,6 +493,7 @@ function generar(l){
   }
   for(const cp of ['CHIP']){const mm=S.mallas[cp];if(!mm)continue;const c=cobertura(cp,w);
     DIAS.forEach((_,d)=>{const f=HRS.filter((_,k)=>c[d][k]<mm.req[d][k]).length;if(f)al.push(`CHIP ${DIAS[d]}: ${f} franja(s) por debajo de la malla con horario completo.`)})}
+  asignarComidas(w,ppl);
   return w;
 }
 
@@ -460,6 +523,164 @@ function autoCortos(w){
   if(sin.length)w.alertas.push('Sin espacio para día corto: '+sin.join(', ')+'.');
 }
 
+/* ---------- comidas ---------- */
+const COM={M:['13-14','14-15'],V:['15-16','16-17'],A:['13-14','14-15']};
+const comidaDe=(a,w)=>(w&&w.comidas&&w.comidas[a.id]!==undefined?w.comidas[a.id]:a.comida)||'';
+function asignarComidas(w,ppl){
+  w.comidas={};
+  const hist=id=>Object.keys(S.sem).filter(k=>k<w.lunes).sort().reverse().map(k=>S.sem[k]).find(x=>x.comidas&&x.comidas[id]&&x.turnos&&x.turnos[id]===w.turnos[id]);
+  for(const cp of ['FIN','CHIP','ADM'])for(const t of ['M','V','A']){
+    const g=ppl.filter(a=>a.campana===cp&&w.turnos[a.id]===t);if(!g.length)continue;
+    const op=COM[t],cnt=op.map(()=>0);
+    for(const a of g){
+      if(w.asig[a.id].every(c=>!iv(c)||c==='8-12')){w.comidas[a.id]='';continue}
+      if(a.comidaFija&&op.includes(a.comidaFija)){w.comidas[a.id]=a.comidaFija;cnt[op.indexOf(a.comidaFija)]++;continue}
+      const h=hist(a.id),last=h?h.comidas[a.id]:null,m=Math.min(...cnt);
+      let i=cnt.findIndex((c,j)=>c===m&&op[j]!==last);if(i<0)i=cnt.indexOf(m);
+      w.comidas[a.id]=op[i];cnt[i]++;
+    }
+  }
+}
+
+/* ---------- Excel (.xlsx) sin librerías ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zip(files){
+  const enc=new TextEncoder(),out=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),d=typeof f.data==='string'?enc.encode(f.data):f.data,cr=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,0,2],[12,33,2],[14,cr,4],[18,d.length,4],[22,d.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    out.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,0,2],[14,33,2],[16,cr,4],[20,d.length,4],[24,d.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length;
+  }
+  const cs=cen.reduce((s,x)=>s+x.length,0),e=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,cs,4],[16,off,4],[20,0,2]].forEach(([o,v,s])=>s===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+  return new Blob([...out,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const X={tit:1,hdr:2,lab:3,num:4,tot:5,totl:6,nav:7,txt:8,cor:9,des:10,aus:11,neg:12,cum:13,pos:14,nor:15};
+const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="11"/><color rgb="FF595959"/><name val="Calibri"/></font></fonts>
+<fills count="11"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${['FFFF00','00B050','203764','5B2A86','FFF2CC','EDEDED','FFC7CE','E4DFEC','C6EFCE'].map(c=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/></patternFill></fill>`).join('')}</fills>
+<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="16">${[[0,0,0,''],[3,0,0,'l'],[1,2,1,'c'],[1,0,1,'l'],[0,0,1,'c'],[1,3,1,'c'],[1,3,1,'l'],[2,4,1,'c'],[0,0,1,'l'],[1,6,1,'c'],[2,5,1,'c'],[4,7,1,'c'],[1,8,1,'c'],[1,2,1,'c'],[0,10,1,'c'],[0,0,1,'c']].map(([fo,fi,bo,al])=>`<xf fontId="${fo}" fillId="${fi}" borderId="${bo}" applyFont="1" applyFill="1" applyBorder="1"${al?` applyAlignment="1"><alignment horizontal="${al==='c'?'center':'left'}" vertical="center" wrapText="1"/></xf>`:'/>'}`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+const xe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colL=n=>{let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=(n-m-1)/26|0}return s};
+function libro(sheets,nombre){
+  const ws=sheets.map(sh=>{
+    const rows=sh.rows.map((r,i)=>`<row r="${i+1}">`+r.map((c,j)=>{if(c==null)return'';const ref=colL(j)+(i+1),s=c.s?` s="${c.s}"`:'';
+      if(c.f)return`<c r="${ref}"${s}><f>${xe(c.f)}</f></c>`;
+      if(typeof c.v==='number')return`<c r="${ref}"${s}><v>${c.v}</v></c>`;
+      if(c.v===''||c.v==null)return`<c r="${ref}"${s}/>`;
+      return`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`}).join('')+'</row>').join('');
+    const fr=sh.freeze?`<pane xSplit="${sh.freeze[0]}" ySplit="${sh.freeze[1]}" topLeftCell="${colL(sh.freeze[0])}${sh.freeze[1]+1}" activePane="bottomRight" state="frozen"/>`:'';
+    return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0">${fr}</sheetView></sheetViews>`+
+      (sh.cols?`<cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'')+
+      `<sheetData>${rows}</sheetData>`+(sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')+`</worksheet>`});
+  const files=[
+    {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name.slice(0,31))}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:STYLES},
+    ...ws.map((d,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:d}))];
+  const b=zip(files),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+  return b;
+}
+const DLARGO=['LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO','DOMINGO'];
+const h12=h=>`${h>12?h-12:h}:00 ${h<12?'am':'pm'}`;
+const franja=h=>`${h12(h)} - ${h12(h+1)}`;
+const hhmm=c=>{const v=iv(c);return v?`${v[0]}:00 a ${v[1]}:00`:''};
+const txtDia=c=>c==='DESC'?'DESCANSO':c==='8-12'?'8:00 a 12:00 (cumpleaños)':AUS[c]?AUS[c].toUpperCase():hhmm(c);
+const stDia=c=>c==='DESC'?X.des:c==='8-12'?X.cum:c in AUS?X.aus:CORTOS.has(c)?X.cor:X.nor;
+const fdate=s=>{const d=parse(s);return`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`};
+
+function exportSemana(){
+  const w=semana();if(!w){say('No hay semana seleccionada.');return}
+  const l=w.lunes,J=w.jornada||jornadaDe(l),dn=i=>`${DLARGO[i]} ${parse(addD(l,i)).getDate()}`;
+  // hoja MALLA (proyección) con el formato del archivo de ejemplo
+  const R=[],mg=[],pos={};
+  const bloque=(tit,cp)=>{
+    const t0=R.length;R.push([{v:tit,s:X.tit}]);mg.push(`A${t0+1}:H${t0+1}`);
+    R.push([{v:'Ventana de Servicio',s:X.lab},...DIAS.map((_,i)=>({v:dn(i),s:X.hdr}))]);
+    const first=R.length+1;
+    if(cp){const c=cobertura(cp,w);HRS.forEach((h,k)=>R.push([{v:franja(h),s:X.lab},...DIAS.map((_,d)=>({v:c[d][k],s:X.num}))]))}
+    else HRS.forEach((h,k)=>R.push([{v:franja(h),s:X.lab},...DIAS.map((_,d)=>({f:`${colL(d+1)}${pos.FIN+k}+${colL(d+1)}${pos.CHIP+k}`,s:X.num}))]));
+    const last=R.length;pos[cp||'GEN']=first;
+    R.push([{v:'Horas Trabajadas',s:X.totl},...DIAS.map((_,d)=>({f:`SUM(${colL(d+1)}${first}:${colL(d+1)}${last})`,s:X.tot}))]);
+    const L=cp?enRol(w).filter(a=>a.campana===cp):[];
+    const filas=[['Descansos',c=>c==='DESC'],['Vacante operativa',null],['Vacaciones',c=>c==='VAC'],['Incapacidad',c=>c==='INC'],['Permisos',c=>c==='PER'],['Cumpleaños',c=>c==='8-12'],['Días cortos',c=>CORTOS.has(c)]];
+    const base=R.length+1;
+    filas.forEach(([n,fn],j)=>R.push([{v:n,s:X.lab},...DIAS.map((_,d)=>cp?(fn?{v:L.filter(a=>fn(w.asig[a.id][d])).length,s:X.num}:{v:0,s:X.num}):{f:`${colL(d+1)}${pos.FINx+j}+${colL(d+1)}${pos.CHIPx+j}`,s:X.num})]));
+    pos[(cp||'GEN')+'x']=base;R.push([],[]);
+  };
+  bloque('MALLA DE PERSONAL FINANCIAMIENTO','FIN');bloque('MALLA DE PERSONAL CHIP','CHIP');bloque('MALLA DE PERSONAL GENERAL',null);
+  R.push([{v:`Proyección de la semana del ${fmt(l)} · jornada ${J} h · personas en turno por hora (quien come cuenta como presente).`}]);
+  // hoja REQUERIDO VS PROYECCIÓN
+  const Q=[],qm=[];
+  for(const cp of ['FIN','CHIP']){const m=S.mallas[cp];if(!m)continue;const c=cobertura(cp,w);
+    let t=Q.length;Q.push([{v:`MALLA REQUERIDA ${CAMP[cp].toUpperCase()}`,s:X.tit}]);qm.push(`A${t+1}:H${t+1}`);
+    Q.push([{v:'Ventana de Servicio',s:X.lab},...DIAS.map((_,i)=>({v:dn(i),s:X.hdr}))]);
+    HRS.forEach((h,k)=>Q.push([{v:franja(h),s:X.lab},...DIAS.map((_,d)=>({v:m.req[d][k],s:X.num}))]));Q.push([]);
+    t=Q.length;Q.push([{v:`DIFERENCIA ${CAMP[cp].toUpperCase()} (proyección − requerido)`,s:X.tit}]);qm.push(`A${t+1}:H${t+1}`);
+    Q.push([{v:'Ventana de Servicio',s:X.lab},...DIAS.map((_,i)=>({v:dn(i),s:X.hdr}))]);
+    HRS.forEach((h,k)=>Q.push([{v:franja(h),s:X.lab},...DIAS.map((_,d)=>{const v=c[d][k]-m.req[d][k];return{v,s:v<0?X.neg:v>0?X.pos:X.num}})]));Q.push([],[]);
+  }
+  // hoja HORARIOS
+  const H=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},{v:'TURNO',s:X.nav},{v:'COMIDA',s:X.nav},{v:'DÍA DE DESCANSO',s:X.nav},...DIAS.map((_,i)=>({v:dn(i),s:X.nav})),{v:'HORAS',s:X.nav},{v:'ESTADO',s:X.nav}]];
+  for(const a of enRol(w)){const d=w.asig[a.id],e=estado(d,J),r=d.indexOf('DESC');
+    H.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:TURNO[turnoDe(a,w)].l,s:X.txt},{v:hhmm(comidaDe(a,w)),s:X.txt},{v:r>=0?DLARGO[r]:'',s:X.txt},...d.map(c=>({v:txtDia(c),s:stDia(c)})),{v:e.h,s:X.num},{v:e.t,s:X.txt}])}
+  H.push([],[{v:'Naranja claro = día corto · Morado = descanso · Amarillo = cumpleaños · Gris = vacaciones, incapacidad o permiso.'}]);
+  libro([{name:'MALLA',rows:R,cols:[31,13,13,14,13,13,13,13],merges:mg},
+         {name:'REQUERIDO VS PROYECCION',rows:Q,cols:[31,13,13,14,13,13,13,13],merges:qm},
+         {name:'HORARIOS',rows:H,cols:[22,16,11,15,16,16,16,16,16,16,16,16,8,15],freeze:[1,1]}],
+        `Malla ${fdate(l).replace(/\//g,'-')} al ${fdate(addD(l,6)).replace(/\//g,'-')}.xlsx`);
+  say('Excel descargado.');
+}
+
+/* ---------- historial ---------- */
+function filasHist(id){
+  const out=[];
+  for(const k of Object.keys(S.sem).sort().reverse()){const w=S.sem[k];
+    for(const a of S.ases){if(id&&a.id!==id)continue;const d=w.asig[a.id];if(!d)continue;
+      const r=d.indexOf('DESC'),cortos=d.map((c,i)=>CORTOS.has(c)?`${DIAS[i]} ${c}`:null).filter(Boolean),aus=d.map((c,i)=>c in AUS?`${DIAS[i]} ${AUS[c]}`:null).filter(Boolean);
+      out.push({k,a,turno:TURNO[turnoDe(a,w)].l,comida:comidaDe(a,w),desc:r>=0?DIAS[r]:'—',cortos:cortos.join(', '),aus:aus.join(', '),cum:d.includes('8-12')?DIAS[d.indexOf('8-12')]:'',h:estado(d,w.jornada||jornadaDe(k)).h})}}
+  return out;
+}
+function renderHist(){
+  $('#tab-wrap').hidden=!!$('#h-a').value;if(!$('#h-a').value)renderTablero();
+  const sel=$('#h-a'),v=sel.value;
+  sel.innerHTML='<option value="">Todos los asesores</option>'+[...S.ases].sort((x,y)=>nom(x)<nom(y)?-1:1).map(a=>`<option value="${esc(a.id)}"${a.id===v?' selected':''}>${esc(nom(a))}${a.activo?'':' (baja)'}</option>`).join('');
+  const F=filasHist(v);
+  $('#hist').innerHTML=`<thead><tr><th>Semana</th>${v?'':'<th>Asesor</th>'}<th>Turno</th><th>Comida</th><th>Descanso</th><th>Días cortos</th><th>Ausencias</th><th>Horas</th></tr></thead><tbody>`+
+    (F.length?F.map(r=>`<tr><td style="white-space:nowrap">${fmt(r.k)}</td>${v?'':`<td style="font-weight:600">${esc(nom(r.a))}</td>`}<td>${r.turno}</td><td>${esc(r.comida)}</td><td style="font-weight:700;color:var(--brand)">${r.desc}</td><td style="font-size:13px">${esc(r.cortos)}</td><td style="font-size:13px">${esc(r.aus)}${r.cum?(r.aus?', ':'')+'Cumpleaños '+r.cum:''}</td><td>${r.h}</td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mut)">Sin historial.</td></tr>')+'</tbody>';
+  if(v){const c=DIAS.map((_,i)=>F.filter(r=>r.desc===DIAS[i]).length),m=F.filter(r=>r.turno==='Mañana').length,t=F.filter(r=>r.turno==='Tarde').length;
+    $('#h-res').innerHTML=`<b>${F.length}</b> semanas · Mañana <b>${m}</b> · Tarde <b>${t}</b> · Descansos: ${DIAS.map((d,i)=>`${d} <b>${c[i]}</b>`).join(' · ')}`}
+  else $('#h-res').textContent=`${Object.keys(S.sem).length} semana(s) guardadas en este navegador.`;
+}
+function exportHist(){
+  const F=filasHist('');
+  const T=[[...['SEMANA','ASESOR','CAMPAÑA','TURNO','COMIDA','DÍA DE DESCANSO','DÍAS CORTOS','AUSENCIAS','CUMPLEAÑOS','HORAS'].map(v=>({v,s:X.nav}))]];
+  for(const r of F)T.push([{v:fdate(r.k),s:X.txt},{v:nom(r.a),s:X.txt},{v:CAMP[r.a.campana],s:X.txt},{v:r.turno,s:X.txt},{v:hhmm(r.comida),s:X.txt},{v:r.desc,s:X.num},{v:r.cortos,s:X.txt},{v:r.aus,s:X.txt},{v:r.cum,s:X.txt},{v:r.h,s:X.num}]);
+  const U=[[...['ASESOR','CAMPAÑA','SEMANAS','MAÑANA','TARDE',...DLARGO.map(d=>'DESC. '+d),...['13-14','14-15','15-16','16-17'].map(c=>'COMIDA '+c)].map(v=>({v,s:X.nav}))]];
+  for(const a of [...S.ases].sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1))){const G=F.filter(r=>r.a===a);if(!G.length)continue;
+    U.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:G.length,s:X.num},{v:G.filter(r=>r.turno==='Mañana').length,s:X.num},{v:G.filter(r=>r.turno==='Tarde').length,s:X.num},...DIAS.map(d=>({v:G.filter(r=>r.desc===d).length,s:X.num})),...['13-14','14-15','15-16','16-17'].map(c=>({v:G.filter(r=>r.comida===c).length,s:X.num}))])}
+  const ks=Object.keys(S.sem).sort(),G=S.cfg.maxDias||8;
+  const TB=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},...ks.map(k=>({v:fdate(k).slice(0,5),s:X.nav})),...DIAS.map(d=>({v:d,s:X.nav})),{v:'FIN DE SEM.',s:X.nav},{v:'REPITE',s:X.nav},{v:'MÁX. DÍAS',s:X.nav}]];
+  for(const a of [...S.ases].sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1))){
+    const R=ks.map(k=>{const d=S.sem[k].asig[a.id];return d?d.indexOf('DESC'):null});if(R.every(r=>r==null))continue;
+    const cnt=DIAS.map(()=>0);let fds=0,rep=0,mx=0;
+    const cells=R.map((r,i)=>{if(r==null)return{v:'',s:X.num};if(r<0)return{v:'—',s:X.aus};cnt[r]++;if(r>=5)fds++;const p=R[i-1];let st=r>=5?X.cum:X.num;
+      if(p!=null&&p>=0){if(p===r&&a.campana!=='ADM'){rep++;st=X.neg}mx=Math.max(mx,7+r-p);if(7+r-p>G)st=X.cor}return{v:DIAS[r],s:st}});
+    TB.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},...cells,...cnt.map(v=>({v,s:X.num})),{v:fds,s:X.tot},{v:rep,s:rep?X.neg:X.num},{v:mx||'',s:mx>G?X.neg:X.num}]);
+  }
+  TB.push([],[{v:'Amarillo: fin de semana · Rojo: repite el día de la semana anterior · Naranja: más días de los permitidos desde el descanso anterior.'}]);
+  libro([{name:'TABLERO DESCANSOS',rows:TB,cols:[22,16,...ks.map(()=>7),...DIAS.map(()=>6),12,9,10],freeze:[2,1]},{name:'HISTORIAL',rows:T,cols:[12,22,16,10,15,16,30,30,13,8],freeze:[0,1]},{name:'RESUMEN POR ASESOR',rows:U,cols:[22,16,10,10,10,...Array(7).fill(12),...Array(4).fill(13)],freeze:[1,1]}],`Historial malla ${fdate(iso(new Date())).replace(/\//g,'-')}.xlsx`);
+  say('Historial descargado.');
+}
+
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -480,7 +701,7 @@ function renderRol(){
   for(const a of enRol(w)){
     if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="11">${CAMP[a.campana]}</td></tr>`}
     const days=w.asig[a.id],e=estado(days,J),t_=turnoDe(a,w);
-    h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${TURNO[t_].l}${a.activo?'':' · baja'}</small></td><td style="font-size:13px;color:var(--mut);white-space:nowrap">${esc(a.comida||'')}</td>`+
+    h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${TURNO[t_].l}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_];return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${['',...new Set([...op,cm].filter(Boolean))].map(o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`).join('')}</select>`})()}</td>`+
       days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
       `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td></tr>`;
   }
@@ -506,13 +727,13 @@ function renderMalla(){
 function renderPers(){
   const o=(v,l,s)=>`<option value="${v}"${v===s?' selected':''}>${l}</option>`;
   const L=[...S.ases].sort((x,y)=>(y.activo-x.activo)||ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(x.orden||0)-(y.orden||0));
-  $('#pers').innerHTML=`<thead><tr><th>Nombre completo</th><th>Se muestra como</th><th>Campaña</th><th>Turno base</th><th>Rota turno</th><th>Comida</th><th>Cumpleaños</th><th></th></tr></thead><tbody>`+L.map(a=>
+  $('#pers').innerHTML=`<thead><tr><th>Nombre completo</th><th>Se muestra como</th><th>Campaña</th><th>Turno base</th><th>Rota turno</th><th>Comida fija</th><th>Cumpleaños</th><th></th></tr></thead><tbody>`+L.map(a=>
     `<tr data-id="${esc(a.id)}" style="${a.activo?'':'opacity:.5'}"><td><input type="text" data-f="nombre" value="${esc(a.nombre)}" aria-label="Nombre completo"></td>
     <td><input type="text" data-f="corto" value="${esc(a.corto||'')}" placeholder="${esc(nom(a))}" aria-label="Nombre que se muestra" style="width:130px"></td>
     <td><select data-f="campana">${o('FIN','Financiamiento',a.campana)+o('CHIP','CHIP',a.campana)+o('ADM','Administración',a.campana)}</select></td>
     <td><select data-f="turno">${o('M','Mañana',a.turno)+o('V','Tarde',a.turno)+o('A','Admin',a.turno)}</select></td>
     <td><input type="checkbox" data-f="rota" ${a.rota!==false?'checked':''} aria-label="Rota turno" style="width:22px;height:22px"></td>
-    <td><input type="text" data-f="comida" value="${esc(a.comida||'')}" aria-label="Comida" style="width:100px"></td>
+    <td><input type="text" data-f="comidaFija" value="${esc(a.comidaFija||'')}" placeholder="auto" aria-label="Comida fija" style="width:90px"></td>
     <td><input type="text" data-f="cumple" value="${a.cumple?esc(a.cumple.slice(3)+'/'+a.cumple.slice(0,2)):''}" placeholder="dd/mm" aria-label="Cumpleaños" style="width:86px"></td>
     <td><button data-x="${a.activo?'baja':'alta'}">${a.activo?'Dar de baja':'Reactivar'}</button></td></tr>`).join('')+'</tbody>';
   $('#au-a').innerHTML=S.ases.filter(a=>a.activo).sort((x,y)=>nom(x)<nom(y)?-1:1).map(a=>`<option value="${esc(a.id)}">${esc(nom(a))}</option>`).join('');
@@ -531,11 +752,11 @@ function render(){
   const ks=Object.keys(S.sem).sort();
   $('#semana').innerHTML=ks.map(k=>`<option value="${k}"${k===S.cur?' selected':''}>Semana del ${fmt(k)}</option>`).join('');
   const w=semana();$('#jornada').value=w?(w.jornada||jornadaDe(w.lunes)):'';
-  colores();renderKPI();renderRol();renderMalla();renderPers();renderAus();renderAj();
+  colores();renderKPI();renderRol();renderMalla();renderPers();renderAus();renderAj();renderHist();
 }
 
 /* ---------- eventos ---------- */
-const tabs=['rol','malla','aus','pers','aj'];
+const tabs=['rol','malla','aus','pers','hist','aj'];
 tabs.forEach(n=>$('#t-'+n).addEventListener('click',()=>tabs.forEach(m=>{$('#t-'+m).setAttribute('aria-selected',m===n);$('#p-'+m).hidden=m!==n})));
 ['FIN','CHIP'].forEach(c=>$('#c-'+c).addEventListener('click',()=>{camp=c;$('#c-FIN').setAttribute('aria-pressed',c==='FIN');$('#c-CHIP').setAttribute('aria-pressed',c==='CHIP');renderMalla()}));
 $('#editReq').addEventListener('click',()=>{editReq=!editReq;$('#editReq').textContent=editReq?'Listo':'Editar malla requerida';renderMalla()});
@@ -562,9 +783,13 @@ $('#regen').addEventListener('click',()=>{const w=semana();if(!w)return;
   if(w.editada&&!armed){armed=1;$('#regen').textContent='Tiene cambios manuales: pulsa otra vez para regenerar';setTimeout(()=>{armed=0;$('#regen').textContent='Regenerar esta semana'},5000);return}
   armed=0;$('#regen').textContent='Regenerar esta semana';
   const n=generar(S.cur);n.jornada=w.jornada||n.jornada;autoCortos(n);S.sem[S.cur]=n;save('semanas/'+S.cur,n);render();say('Semana regenerada con las ausencias y la rotación actuales.')});
+$('#xls').addEventListener('click',exportSemana);
+$('#h-x').addEventListener('click',exportHist);
+$('#h-a').addEventListener('change',renderHist);
+$('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.com)return;const w=semana();w.comidas=w.comidas||{};w.comidas[s.dataset.com]=s.value;w.editada=true;save('semanas/'+S.cur,w);e.stopImmediatePropagation()},true);
 $('#copiar').addEventListener('click',async()=>{const w=semana();if(!w)return;const J=w.jornada||jornadaDe(w.lunes);
   const rows=[['Asesor','Campaña','Turno','Comida',...DIAS.map((d,i)=>d+' '+addD(S.cur,i)),'Horas','Estado'].join('\t')];
-  for(const a of enRol(w)){const e=estado(w.asig[a.id],J);rows.push([nom(a),CAMP[a.campana],TURNO[turnoDe(a,w)].l,a.comida||'',...w.asig[a.id],e.h,e.t].join('\t'))}
+  for(const a of enRol(w)){const e=estado(w.asig[a.id],J);rows.push([nom(a),CAMP[a.campana],TURNO[turnoDe(a,w)].l,comidaDe(a,w),...w.asig[a.id],e.h,e.t].join('\t'))}
   try{await navigator.clipboard.writeText(rows.join('\n'));say('Rol copiado. Pégalo en Excel.')}catch{say('El navegador no permitió copiar.')}});
 $('#pers').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('tr').dataset.id,a=S.ases.find(x=>x.id===id);
   if(f==='cumple'){const m=/^(\d{1,2})\/(\d{1,2})$/.exec(e.target.value.trim());if(e.target.value.trim()&&!m){say('Escribe el cumpleaños como dd/mm, por ejemplo 07/03.');return}a.cumple=m?String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0'):''}
@@ -573,7 +798,7 @@ $('#pers').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return
 $('#pers').addEventListener('click',e=>{const x=e.target.dataset.x;if(!x)return;const id=e.target.closest('tr').dataset.id,a=S.ases.find(y=>y.id===id);a.activo=x==='alta';save('asesores/'+id,a);renderPers()});
 $('#a-d').innerHTML=DIAS.map((d,i)=>`<option value="${i}"${i===6?' selected':''}>${d}</option>`).join('');
 $('#alta').addEventListener('submit',e=>{e.preventDefault();const n=$('#a-n').value.trim().toUpperCase();if(!n)return;
-  const id='a'+Date.now().toString(36),a={id,nombre:n,campana:$('#a-c').value,turno:$('#a-t').value,comida:$('#a-co').value.trim(),activo:true,rota:$('#a-c').value!=='ADM',descansoInicial:+$('#a-d').value,orden:S.ases.length+1};
+  const id='a'+Date.now().toString(36),a={id,nombre:n,campana:$('#a-c').value,turno:$('#a-t').value,comidaFija:$('#a-co').value.trim(),activo:true,rota:$('#a-c').value!=='ADM',descansoInicial:+$('#a-d').value,orden:S.ases.length+1};
   S.ases.push(a);save('asesores/'+id,a);e.target.reset();render();say(n+' dado de alta. Entra en el rol desde la próxima semana que generes.')});
 $('#au-t').addEventListener('change',()=>{if($('#au-t').value==='CUM'&&$('#au-d').value)$('#au-h').value=$('#au-d').value});
 $('#au-d').addEventListener('change',()=>{if($('#au-t').value==='CUM'||!$('#au-h').value)$('#au-h').value=$('#au-d').value});
@@ -585,28 +810,97 @@ document.querySelector('#p-aj').addEventListener('change',e=>{const i=e.target;
   if(i.dataset.c){const m=S.mallas[i.dataset.c];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.d]=Math.max(0,+i.value||0);save('mallas/'+i.dataset.c,m);return}
   if(i.id==='maxDias'){S.cfg.maxDias=Math.min(13,Math.max(7,+i.value||8));save('config/general',S.cfg);return}
   if(i.id==='col-b'||i.id==='col-a'){S.cfg.colores={brand:$('#col-b').value,acc:$('#col-a').value};colores();save('config/general',S.cfg)}});
-$('#bk-d').addEventListener('click',()=>{const b=new Blob([JSON.stringify(db.all(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='malla-respaldo-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);say('Respaldo descargado.')});
+$('#bk-d').addEventListener('click',async()=>{if(!db)return;const b=new Blob([JSON.stringify(await db.all(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='malla-respaldo-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);say('Respaldo descargado.')});
 $('#bk-i').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Object.keys(o).some(k=>k.startsWith('asesores/')))throw new Error('no es un respaldo de la malla');db.load(o);await recargar();say('Respaldo importado: '+S.ases.length+' asesores, '+Object.keys(S.sem).length+' semana(s).')}
+  try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Object.keys(o).some(k=>k.startsWith('asesores/')))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();$('#subir').hidden=true;say('Respaldo importado: '+S.ases.length+' asesores, '+Object.keys(S.sem).length+' semana(s).')}
   catch(err){say('No se pudo importar: '+(err.message||err))}e.target.value=''});
 $('#col-r').addEventListener('click',()=>{S.cfg.colores={...DEFCOL};colores();save('config/general',S.cfg)});
 
 /* ---------- carga ---------- */
-(async()=>{
-  db=localDB();
-  if(!db.ok){$('#sync').textContent='Este navegador no permite guardar datos (¿modo incógnito?). Los cambios se perderán al cerrar.'}
-  try{
-    const g=c=>db.collection(c).get();
-    const [as,ms,ss,au,cf]=await Promise.all([g('asesores'),g('mallas'),g('semanas'),g('ausencias'),db.doc('config/general').get()]);
-    S.ases=as.docs.map(d=>{const v=d.data();return{...v,id:v.id||d.id}});
-    for(const d of ms.docs){const v=d.data();S.mallas[v.campana||d.id]={...v,req:v.req.map(r=>[...r]),cupo:v.cupo?[...v.cupo]:undefined}}
-    for(const d of ss.docs){const v=d.data(),asig={};for(const k in v.asig)asig[k]=[...v.asig[k]];S.sem[v.lunes||d.id]={...v,asig,turnos:{...(v.turnos||{})},alertas:[...(v.alertas||[])]}}
-    S.aus=au.docs.map(d=>({...d.data(),id:d.data().id||d.id}));
-    if(cf.exists)S.cfg={...cf.data(),colores:cf.data().colores?{...cf.data().colores}:undefined};
-    const ks=Object.keys(S.sem).sort();S.cur=ks[ks.length-1]||null;
-    $('#sync').textContent=S.ases.length?'Datos guardados en este navegador':'Sin datos todavía: ve a Ajustes → Respaldo e importa tu archivo.';render();
-  }catch(e){$('#sync').textContent='Error al leer los datos: '+(e&&e.message||e)}
-})();
+/* ---------- Firebase ---------- */
+// Para que nadie tenga que pegar la configuración, reemplaza null por tu bloque firebaseConfig, por ejemplo:
+// const FIREBASE_CONFIG = { apiKey: "...", authDomain: "...", projectId: "...", storageBucket: "...", messagingSenderId: "...", appId: "..." };
+const FIREBASE_CONFIG = null;
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+const CFGKEY='mallaFirebaseCfg';
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+function parseCfg(t){const o={};for(const m of String(t).matchAll(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];return o.apiKey&&o.projectId?o:null}
+const loadScript=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('no se pudo cargar '+src));document.head.appendChild(s)});
+// Firestore no admite listas dentro de listas: se guardan como {__aa:[{v:[...]},...]}
+const enc=v=>Array.isArray(v)?(v.some(Array.isArray)?{__aa:v.map(x=>({v:enc(x)}))}:v.map(enc)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>[k,enc(x)])):v;
+const dec=v=>Array.isArray(v)?v.map(dec):v&&typeof v==='object'?(Array.isArray(v.__aa)?v.__aa.map(x=>dec(x.v)):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,dec(x)]))):v;
+const COLS=['asesores','mallas','semanas','ausencias','config'];
+function fireDB(fs){
+  const snap=s=>({id:s.id,exists:!!s.exists,data:()=>dec(s.data()||{})});
+  const api={ok:true,
+    doc:p=>({get:async()=>snap(await fs.doc(p).get()),set:async v=>fs.doc(p).set(enc(JSON.parse(JSON.stringify(v)))),delete:async()=>fs.doc(p).delete()}),
+    collection:c=>({get:async()=>({docs:(await fs.collection(c).get()).docs.map(snap)})}),
+    all:async()=>{const o={};for(const c of COLS)for(const d of (await fs.collection(c).get()).docs)o[c+'/'+d.id]=dec(d.data());return o},
+    load:async o=>{const ks=Object.keys(o).filter(k=>COLS.includes(k.split('/')[0])&&k.split('/').length===2);
+      for(let i=0;i<ks.length;i+=400){const b=fs.batch();for(const k of ks.slice(i,i+400))b.set(fs.doc(k),enc(JSON.parse(JSON.stringify(o[k]))));await b.commit()}}};
+  return api;
+}
+function gate(modo,msg){
+  $('#gate').hidden=!modo;$('#g-setup').hidden=modo!=='setup';$('#g-login').hidden=modo!=='login';
+  $('#g-msg').textContent=msg||'';
+  if(modo==='setup'){const c=lsGet(CFGKEY);$('#g-cfg').value=c?'const firebaseConfig = '+JSON.stringify(c,null,2)+';':''}
+}
+async function arrancar(){
+  const cfg=FIREBASE_CONFIG||lsGet(CFGKEY);
+  if(!cfg){gate('setup');$('#sync').textContent='Falta conectar con Firebase.';return}
+  $('#sync').textContent='Conectando con Firebase…';
+  try{for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(SDK+f)}
+  catch(e){gate('setup','No se pudo cargar Firebase. Revisa tu conexión a internet y recarga.');return}
+  try{if(!firebase.apps.length)firebase.initializeApp(cfg)}catch(e){gate('setup','La configuración no es válida: '+(e.message||e));return}
+  firebase.auth().onAuthStateChanged(async u=>{
+    if(!u){db=null;$('#who').hidden=true;gate('login');$('#sync').textContent='Inicia sesión para ver la malla.';return}
+    gate(null);$('#who').hidden=false;$('#who-e').textContent=u.email;
+    db=fireDB(firebase.firestore());
+    try{await recargar();$('#sync').textContent=S.ases.length?'Conectado · los cambios se guardan solos en Firebase':'Base de datos vacía.';ofrecerSubida()}
+    catch(e){const den=/permission|insufficient/i.test(e.code||e.message||'');
+      $('#sync').textContent=den?'Tu correo no tiene permiso para esta malla. Pide que lo agreguen a las reglas de Firestore.':'Error al leer Firebase: '+(e.message||e)}
+  });
+}
+function ofrecerSubida(){
+  const box=$('#subir');box.hidden=true;if(S.ases.length)return;
+  const loc=lsGet(KEY);const n=loc?Object.keys(loc).filter(k=>k.startsWith('asesores/')).length:0;
+  box.hidden=false;
+  $('#subir-t').textContent=n?`Encontré ${n} asesores y ${Object.keys(loc).filter(k=>k.startsWith('semanas/')).length} semana(s) guardados en este navegador. Súbelos a Firebase para no recapturar nada.`:'La base de datos está vacía. Importa tu respaldo .json en Ajustes → Respaldo.';
+  $('#subir-b').hidden=!n;
+}
+$('#subir-b').addEventListener('click',async()=>{const loc=lsGet(KEY);if(!loc||!db)return;$('#subir-b').disabled=true;
+  try{await db.load(loc);await recargar();$('#subir').hidden=true;say(`Listo: ${S.ases.length} asesores y ${Object.keys(S.sem).length} semana(s) quedaron en Firebase.`);$('#sync').textContent='Conectado · los cambios se guardan solos en Firebase'}
+  catch(e){say('No se pudo subir: '+(e.message||e))}$('#subir-b').disabled=false});
+$('#g-con').addEventListener('click',()=>{const c=parseCfg($('#g-cfg').value);if(!c){$('#g-msg').textContent='No encontré apiKey y projectId. Pega el bloque completo de firebaseConfig.';return}lsSet(CFGKEY,c);location.reload()});
+$('#g-login').addEventListener('submit',async e=>{e.preventDefault();$('#g-msg2').textContent='Entrando…';
+  try{await firebase.auth().signInWithEmailAndPassword($('#g-e').value.trim(),$('#g-p').value)}
+  catch(err){$('#g-msg2').textContent=/invalid|wrong|not-found|credential/i.test(err.code||'')?'Correo o contraseña incorrectos.':'No se pudo entrar: '+(err.message||err)}});
+$('#g-cambiar').addEventListener('click',()=>gate('setup'));
+$('#salir').addEventListener('click',()=>{try{firebase.auth().signOut()}catch{}});
+
+/* ---------- tablero de descansos ---------- */
+function renderTablero(){
+  const ks=Object.keys(S.sem).sort().slice(-16),G=S.cfg.maxDias||8,box=$('#tablero');
+  if(!ks.length){box.innerHTML='';return}
+  const L=S.ases.filter(a=>ks.some(k=>S.sem[k].asig[a.id])).sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1));
+  const all=Object.keys(S.sem).sort();
+  let h=`<thead><tr><th>Asesor</th>${ks.map(k=>`<th>${parse(k).getDate()}/${parse(k).getMonth()+1}</th>`).join('')}${DIAS.map(d=>`<th class="sum">${d}</th>`).join('')}<th class="sum">Fin de sem.</th><th class="sum">Repite</th><th class="sum">Máx. días</th></tr></thead><tbody>`,last='';
+  for(const a of L){
+    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="${ks.length+11}">${CAMP[a.campana]}</td></tr>`}
+    const R=all.map(k=>{const d=S.sem[k].asig[a.id];return d?d.indexOf('DESC'):null});
+    const cnt=DIAS.map(()=>0);let fds=0,rep=0,mx=0;
+    const fijo=a.campana==='ADM';R.forEach((r,i)=>{if(r==null||r<0)return;cnt[r]++;if(r>=5)fds++;const p=R[i-1];if(p!=null&&p>=0){if(p===r&&!fijo)rep++;mx=Math.max(mx,7+r-p)}});
+    h+=`<tr><td class="n">${esc(nom(a))}</td>`+ks.map(k=>{const i=all.indexOf(k),r=R[i],p=R[i-1];
+      if(r==null)return'<td></td>';if(r<0)return'<td class="x" title="Sin descanso (ausencia)">—</td>';
+      const c=[r>=5?'fs':'',p!=null&&p>=0&&p===r&&!fijo?'rep':'',p!=null&&p>=0&&7+r-p>G?'gap':''].join(' ');
+      return`<td class="${c}" title="${p!=null&&p>=0?(7+r-p)+' días desde el descanso anterior':''}">${DIAS[r]}</td>`}).join('')+
+      cnt.map(n=>`<td class="sum">${n}</td>`).join('')+`<td class="sum"><b>${fds}</b></td><td class="sum${rep?' bad':''}">${rep}</td><td class="sum${mx>G?' bad':''}">${mx||'–'}</td></tr>`;
+  }
+  box.innerHTML=h+'</tbody>';
+}
+
+arrancar();
 }
 </script>
 </body>
