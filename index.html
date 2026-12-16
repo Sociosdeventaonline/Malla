@@ -167,7 +167,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
     <div class="scroll"><table id="rol"></table></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3 style="font-size:19px;margin-bottom:6px">Movimientos de la semana <span id="mv-n" class="mvn"></span></h3>
+    <h3 data-plg="movs" style="font-size:19px;margin-bottom:6px">Movimientos de la semana <span id="mv-n" class="mvn"></span></h3>
     <p class="note">Cada cambio que haces en el rol (turno, descanso, horario, comida) y cada vacación, permiso, incapacidad o cumpleaños se anota aquí. Avisa a los supervisores con un clic: el correo lleva la lista de movimientos, cómo queda la cobertura y la malla de horarios adjunta.</p>
     <div class="bar">
       <button class="pri" id="mv-ol">Redactar en Outlook (con malla adjunta)</button>
@@ -241,7 +241,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <label>Descanso inicial<select id="a-d"></select></label>
       <button class="pri">Agregar</button>
     </form>
-    <p class="note">Los nombres quedan guardados: no se capturan cada semana. La comida se asigna sola cada semana según el turno (mañana 13-14 o 14-15; tarde 15-16 o 16-17), repartida para que no se junten y alternando con la vez anterior; pon “Comida fija” solo si alguien siempre come a la misma hora. En el rol se muestra el primer nombre y la inicial del primer apellido; si alguno sale mal (por ejemplo, con dos nombres y un solo apellido), escríbelo en “Se muestra como”. “Rota turno” cambia mañana ↔ tarde cada semana. Dar de baja saca a la persona de las semanas nuevas y conserva su historial.</p>
+    <p class="note">Los nombres quedan guardados: no se capturan cada semana. La comida se asigna sola cada semana según el turno (mañana 12-13, 13-14 o 14-15; tarde 15-16 o 16-17), repartida para que no se junten y alternando con la vez anterior; pon “Comida fija” solo si alguien siempre come a la misma hora. En el rol se muestra el primer nombre y la inicial del primer apellido; si alguno sale mal (por ejemplo, con dos nombres y un solo apellido), escríbelo en “Se muestra como”. “Rota turno” cambia mañana ↔ tarde cada semana. Dar de baja saca a la persona de las semanas nuevas y conserva su historial.</p>
     <div class="scroll"><table class="lst" id="pers"></table></div>
   </div>
 </section>
@@ -255,6 +255,9 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 .col{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .col input[type=color]{width:56px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
 .rules{margin:0;padding-left:20px;font-size:14px}.rules li{margin:4px 0}
+[data-plg]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plg{margin-left:auto;min-height:32px;padding:0 12px;font-size:13px;border-radius:9px;font-family:Inter,sans-serif;font-weight:600;color:var(--mut)}
+.plgd{display:none!important}
 #tablero td,#tablero th{text-align:center;padding:4px 5px;font-size:13px;white-space:nowrap}
 #tablero td.n{text-align:left;font-weight:600}
 #tablero tr.g td{text-align:left;font-family:Poppins,sans-serif;font-weight:700;font-size:16px;color:var(--brand);padding-top:14px}
@@ -275,7 +278,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <h3 style="font-size:19px;margin:4px 0 6px">Tablero de descansos</h3>
       <p class="note">Últimas 16 semanas. <span style="color:var(--brand);font-weight:700">Morado</span>: fin de semana · <span style="color:var(--bad);font-weight:700">Rojo</span>: repite el día de la semana anterior · <span style="color:#b45309;font-weight:700">Naranja</span>: pasaron más días de los permitidos desde el descanso anterior. A la derecha, el total de todo el historial.</p>
       <div class="scroll"><table id="tablero"></table></div>
-      <h3 style="font-size:19px;margin:22px 0 6px">Detalle por semana</h3>
+      <h3 data-plg="detalle" style="font-size:19px;margin:22px 0 6px">Detalle por semana</h3>
     </div>
     <p class="note" id="h-res"></p>
     <div class="scroll"><table class="lst" id="hist"></table></div>
@@ -315,13 +318,13 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
     </div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3 style="font-size:19px;margin-bottom:6px">Días festivos</h3>
+    <h3 data-plg="fest" style="font-size:19px;margin-bottom:6px">Días festivos</h3>
     <p class="note">Ya están los días de descanso obligatorio del artículo 74 de la Ley Federal del Trabajo (incluida la jornada electoral del 6 de junio de 2027). Elige qué se hace cada día: <b>Se trabaja normal</b>, <b>Guardia</b> (solo trabajan los que indiques por campaña, elegidos entre quienes menos festivos han trabajado) o <b>Descansan todos</b>. El cambio se aplica al momento en la semana y en la cobertura.</p>
     <form class="form" id="f-fest" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto"><label>Fecha<input id="fe-d" type="date" required></label><label>Nombre (día de la empresa)<input id="fe-n" required placeholder="Ej.: Aniversario"></label><button class="pri">Agregar</button></form>
     <div class="scroll"><table class="lst" id="fest"></table></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3 style="font-size:19px;margin-bottom:6px">Correo de movimientos</h3>
+    <h3 data-plg="correo" style="font-size:19px;margin-bottom:6px">Correo de movimientos</h3>
     <p class="note">A quién se envía el aviso de movimientos. Separa varios correos con coma.</p>
     <div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <label>Para<input id="co-para" type="text" placeholder="supervisor1@empresa.com, supervisor2@empresa.com"></label>
@@ -569,7 +572,7 @@ function autoCortos(w){
 }
 
 /* ---------- comidas ---------- */
-const COM={M:['13-14','14-15'],V:['15-16','16-17'],A:['13-14','14-15']};
+const COM={M:['12-13','13-14','14-15'],V:['15-16','16-17'],A:['13-14','14-15']};
 const comidaDe=(a,w)=>(w&&w.comidas&&w.comidas[a.id]!==undefined?w.comidas[a.id]:a.comida)||'';
 function asignarComidas(w,ppl){
   w.comidas={};
@@ -709,9 +712,9 @@ function exportHist(){
   const F=filasHist('');
   const T=[[...['SEMANA','ASESOR','CAMPAÑA','TURNO','COMIDA','DÍA DE DESCANSO','DÍAS CORTOS','AUSENCIAS','CUMPLEAÑOS','HORAS'].map(v=>({v,s:X.nav}))]];
   for(const r of F)T.push([{v:fdate(r.k),s:X.txt},{v:nom(r.a),s:X.txt},{v:CAMP[r.a.campana],s:X.txt},{v:r.turno,s:X.txt},{v:hhmm(r.comida),s:X.txt},{v:r.desc,s:X.num},{v:r.cortos,s:X.txt},{v:r.aus,s:X.txt},{v:r.cum,s:X.txt},{v:r.h,s:X.num}]);
-  const U=[[...['ASESOR','CAMPAÑA','SEMANAS','MAÑANA','TARDE',...DLARGO.map(d=>'DESC. '+d),...['13-14','14-15','15-16','16-17'].map(c=>'COMIDA '+c)].map(v=>({v,s:X.nav}))]];
+  const U=[[...['ASESOR','CAMPAÑA','SEMANAS','MAÑANA','TARDE',...DLARGO.map(d=>'DESC. '+d),...['12-13','13-14','14-15','15-16','16-17'].map(c=>'COMIDA '+c)].map(v=>({v,s:X.nav}))]];
   for(const a of [...S.ases].sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1))){const G=F.filter(r=>r.a===a);if(!G.length)continue;
-    U.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:G.length,s:X.num},{v:G.filter(r=>r.turno==='Mañana').length,s:X.num},{v:G.filter(r=>r.turno==='Tarde').length,s:X.num},...DIAS.map(d=>({v:G.filter(r=>r.desc===d).length,s:X.num})),...['13-14','14-15','15-16','16-17'].map(c=>({v:G.filter(r=>r.comida===c).length,s:X.num}))])}
+    U.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:G.length,s:X.num},{v:G.filter(r=>r.turno==='Mañana').length,s:X.num},{v:G.filter(r=>r.turno==='Tarde').length,s:X.num},...DIAS.map(d=>({v:G.filter(r=>r.desc===d).length,s:X.num})),...['12-13','13-14','14-15','15-16','16-17'].map(c=>({v:G.filter(r=>r.comida===c).length,s:X.num}))])}
   const ks=Object.keys(S.sem).sort(),G=S.cfg.maxDias||8;
   const TB=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},...ks.map(k=>({v:fdate(k).slice(0,5),s:X.nav})),...DIAS.map(d=>({v:d,s:X.nav})),{v:'FIN DE SEM.',s:X.nav},{v:'REPITE',s:X.nav},{v:'MÁX. DÍAS',s:X.nav}]];
   for(const a of [...S.ases].sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1))){
@@ -722,7 +725,7 @@ function exportHist(){
     TB.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},...cells,...cnt.map(v=>({v,s:X.num})),{v:fds,s:X.tot},{v:rep,s:rep?X.neg:X.num},{v:mx||'',s:mx>G?X.neg:X.num}]);
   }
   TB.push([],[{v:'Amarillo: fin de semana · Rojo: repite el día de la semana anterior · Naranja: más días de los permitidos desde el descanso anterior.'}]);
-  libro([{name:'TABLERO DESCANSOS',rows:TB,cols:[22,16,...ks.map(()=>7),...DIAS.map(()=>6),12,9,10],freeze:[2,1]},{name:'HISTORIAL',rows:T,cols:[12,22,16,10,15,16,30,30,13,8],freeze:[0,1]},{name:'RESUMEN POR ASESOR',rows:U,cols:[22,16,10,10,10,...Array(7).fill(12),...Array(4).fill(13)],freeze:[1,1]}],`Historial malla ${fdate(iso(new Date())).replace(/\//g,'-')}.xlsx`);
+  libro([{name:'TABLERO DESCANSOS',rows:TB,cols:[22,16,...ks.map(()=>7),...DIAS.map(()=>6),12,9,10],freeze:[2,1]},{name:'HISTORIAL',rows:T,cols:[12,22,16,10,15,16,30,30,13,8],freeze:[0,1]},{name:'RESUMEN POR ASESOR',rows:U,cols:[22,16,10,10,10,...Array(7).fill(12),...Array(5).fill(13)],freeze:[1,1]}],`Historial malla ${fdate(iso(new Date())).replace(/\//g,'-')}.xlsx`);
   say('Historial descargado.');
 }
 
@@ -1060,7 +1063,7 @@ function cambiarTurnoSemana(w,a,nuevo){
   const viejo=turnoDe(a,w);if(viejo===nuevo||!w.asig[a.id])return;
   w.turnos=w.turnos||{};w.turnos[a.id]=nuevo;w.turnosManual=w.turnosManual||{};w.turnosManual[a.id]=nuevo;
   w.asig[a.id]=w.asig[a.id].map(c=>MAPT[viejo]&&MAPT[viejo][c]||c);
-  if(w.comidas&&w.comidas[a.id]){const i=COM[viejo].indexOf(w.comidas[a.id]);w.comidas[a.id]=COM[nuevo][i>=0?i:0]}
+  if(w.comidas&&w.comidas[a.id]){const i=COM[viejo].indexOf(w.comidas[a.id]);w.comidas[a.id]=COM[nuevo][i>=0?Math.min(i,COM[nuevo].length-1):0]}
   logMov(w,{dias:[0,1,2,3,4,5,6].filter(i=>iv(w.asig[a.id][i])),cuando:'Toda la semana',quien:nom(a),tipo:'Cambio de turno',detalle:`${TURNO[viejo].l} → ${TURNO[nuevo].l} toda la semana`});
   w.alertas=(w.alertas||[]).filter(x=>!x.includes(`${nom(a)} se queda en`));
   w.editada=true;
@@ -1216,6 +1219,14 @@ function renderTablero(){
   box.innerHTML=h+'</tbody>';
 }
 
+/* ---------- secciones plegables ---------- */
+{const KP='mallaPlegado',st=lsGet(KP)||{};
+ const objetivos=h=>h.dataset.plg==='detalle'?[$('#h-res'),$('#hist').closest('.scroll')]:[...h.parentElement.children].filter(x=>x!==h);
+ for(const h of document.querySelectorAll('[data-plg]')){
+   const b=document.createElement('button');b.type='button';b.className='plg';h.appendChild(b);
+   const pinta=()=>{const c=!!st[h.dataset.plg];objetivos(h).forEach(x=>x&&x.classList.toggle('plgd',c));b.textContent=c?'Mostrar':'Minimizar';b.setAttribute('aria-expanded',String(!c))};
+   b.addEventListener('click',()=>{st[h.dataset.plg]=!st[h.dataset.plg];lsSet(KP,st);pinta()});pinta();
+ }}
 window.__malla={S,cobertura,construirCorreo};
 arrancar();
 }
