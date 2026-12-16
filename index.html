@@ -321,13 +321,6 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
     <div class="scroll"><table class="lst" id="fest"></table></div>
   </div>
   <div class="card" style="margin-top:16px">
-    <h3 style="font-size:19px;margin-bottom:6px">Cumpleaños <span id="cu-n" class="mvn"></span></h3>
-    <p class="note">Copia de tu Excel las columnas <b>Nombre</b> y <b>Fecha de cumpleaños</b> y pégalas aquí. El portal guarda solo el <b>día y el mes</b> (el año se descarta) y desde ahí aplica solo, cada año, el horario de 8:00 a 12:00. También se aplica en las semanas que ya estén generadas.</p>
-    <textarea id="cu-txt" rows="6" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;font:14px/1.4 ui-monospace,Consolas,monospace" placeholder="NOMBRE COMPLETO&#9;dd/mm/aaaa&#10;NOMBRE COMPLETO&#9;dd/mm"></textarea>
-    <div class="bar" style="margin-top:8px"><button id="cu-ver">Revisar lista</button><button class="pri" id="cu-ok" hidden>Guardar</button></div>
-    <div class="scroll"><table class="lst" id="cu-prev"></table></div>
-  </div>
-  <div class="card" style="margin-top:16px">
     <h3 style="font-size:19px;margin-bottom:6px">Correo de movimientos</h3>
     <p class="note">A quién se envía el aviso de movimientos. Separa varios correos con coma.</p>
     <div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
@@ -949,21 +942,6 @@ function buscarAsesor(nombre){
   const t=n.split(' ');const c2=S.ases.filter(x=>{const k=normN(nom(x)).split(' ');return k[0]===t[0]&&k[1]&&t.slice(1).some(p=>p[0]===k[1][0])});
   return c2.length===1?c2[0]:null;
 }
-let cumPrev=[];
-function previsualizarCumples(){
-  const txt=$('#cu-txt').value;cumPrev=[];
-  for(const ln of txt.split(/\r?\n/)){if(!ln.trim())continue;
-    const p=ln.split(/\t|;|,(?=\s*\d)|\s{2,}/).map(x=>x.trim()).filter(Boolean);if(p.length<2)continue;
-    const fecha=p[p.length-1],nombre=p.slice(0,-1).join(' ');if(/^nombre$/i.test(nombre))continue;
-    const dm=fechaDM(fecha),a=buscarAsesor(nombre);
-    const ok=dm&&dm[1]>=1&&dm[1]<=12&&dm[0]>=1&&dm[0]<=new Date(2024,dm[1],0).getDate();
-    cumPrev.push({nombre,a,cumple:ok?`${String(dm[1]).padStart(2,'0')}-${String(dm[0]).padStart(2,'0')}`:null});
-  }
-  const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  const okN=cumPrev.filter(r=>r.a&&r.cumple).length;
-  $('#cu-prev').innerHTML=cumPrev.length?`<thead><tr><th>De tu lista</th><th>Asesor en el portal</th><th>Cumpleaños</th></tr></thead><tbody>`+cumPrev.map(r=>`<tr><td style="font-size:13px">${esc(r.nombre.split(' ')[0])} …</td><td style="font-weight:600;${r.a?'':'color:var(--bad)'}">${r.a?esc(nom(r.a)):'No lo encontré'}</td><td style="${r.cumple?'':'color:var(--bad)'}">${r.cumple?`${+r.cumple.slice(3)} de ${MES[+r.cumple.slice(0,2)-1]}`:'Fecha no válida'}</td></tr>`).join('')+'</tbody>':'';
-  $('#cu-ok').hidden=!okN;$('#cu-ok').textContent=`Guardar ${okN} cumpleaños`;
-}
 function aplicarCumplesSemanas(ids){
   const hoy=hoyISO(),tocadas=new Set();
   for(const k of Object.keys(S.sem)){if(addD(k,6)<hoy)continue;const w=S.sem[k];
@@ -974,14 +952,6 @@ function aplicarCumplesSemanas(ids){
       if(cambio){ajustarCortos(w,a);tocadas.add(k)}}
     if(tocadas.has(k))save('semanas/'+k,w)}
   return tocadas.size;
-}
-function guardarCumples(){
-  const L=cumPrev.filter(r=>r.a&&r.cumple);if(!L.length)return;
-  for(const r of L){r.a.cumple=r.cumple;save('asesores/'+r.a.id,r.a)}
-  const n=aplicarCumplesSemanas(L.map(r=>r.a.id));
-  $('#cu-txt').value='';cumPrev=[];$('#cu-prev').innerHTML='';$('#cu-ok').hidden=true;render();
-  const fal=S.ases.filter(a=>a.activo&&a.campana!=='ADM'&&!a.cumple).length;
-  say(`Listo: ${L.length} cumpleaños guardados (solo día y mes).${n?` Se aplicaron en ${n} semana(s) ya generada(s).`:''}${fal?` Faltan ${fal} asesores sin cumpleaños.`:''}`);
 }
 
 /* ---------- vistas ---------- */
@@ -1053,7 +1023,6 @@ function renderAus(){
     `<tr data-id="${esc(x.id)}"><td style="font-weight:600;font-size:14px">${esc(nm(x.asesor))}</td><td>${AUSL[x.tipo]||esc(x.tipo)}</td><td>${fmt(x.desde)}</td><td>${fmt(x.hasta)}</td><td style="font-size:13px;color:var(--mut)">${esc(x.obs||'')}</td><td><button data-del="1">Quitar</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Sin ausencias registradas.</td></tr>')+'</tbody>';
 }
 function renderAj(){
-  {const act=S.ases.filter(a=>a.activo),n=act.filter(a=>a.cumple).length;$('#cu-n').textContent=`${n} de ${act.length} cargados`;$('#cu-n').className='mvn'+(n<act.length?' on':'')}
   {const c=S.cfg.correo||{};for(const[k,id] of [['para','co-para'],['cc','co-cc'],['firma','co-firma']])if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]||''}
   renderFest();
   $('#maxDias').value=S.cfg.maxDias||8;
@@ -1151,7 +1120,7 @@ document.querySelector('#p-aj').addEventListener('change',e=>{const i=e.target;
   if(i.id==='col-b'||i.id==='col-a'){S.cfg.colores={brand:$('#col-b').value,acc:$('#col-a').value};colores();save('config/general',S.cfg)}});
 $('#bk-d').addEventListener('click',async()=>{if(!db)return;const b=new Blob([JSON.stringify(await db.all(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='malla-respaldo-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);say('Respaldo descargado.')});
 $('#bk-i').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Object.keys(o).some(k=>/^(asesores|semanas)\//.test(k)))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();$('#subir').hidden=true;say('Respaldo importado: '+Object.keys(o).filter(k=>k.startsWith('semanas/')).length+' semana(s) de historial agregadas. Ahora tienes '+Object.keys(S.sem).length+' semanas en total.')}
+  try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Object.keys(o).some(k=>/^(asesores|semanas)\//.test(k)))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();if(Object.keys(o).some(k=>k.startsWith('asesores/')))aplicarCumplesSemanas();$('#subir').hidden=true;{const ns=Object.keys(o).filter(k=>k.startsWith('semanas/')).length,na=Object.keys(o).filter(k=>k.startsWith('asesores/')).length;say('Importado: '+[ns?ns+' semana(s) de historial':'',na?'datos de '+na+' asesor(es)':''].filter(Boolean).join(' y ')+'. Lo demás no se tocó.')}}
   catch(err){say('No se pudo importar: '+(err.message||err))}e.target.value=''});
 $('#fest').addEventListener('change',e=>{const i=e.target,f=i.closest('tr').dataset.f,k=i.dataset.k;if(!k)return;const fe=festivo(f)||{};
   if(k==='modo')guardarFest(f,{modo:i.value,nombre:fe.nombre,g:fe.g||{FIN:0,CHIP:0}});else guardarFest(f,{g:{...(fe.g||{FIN:0,CHIP:0}),[k]:Math.max(0,+i.value||0)}})});
@@ -1161,8 +1130,6 @@ for(const[k,id] of [['para','co-para'],['cc','co-cc'],['firma','co-firma']])$('#
 $('#mv-ol').addEventListener('click',()=>correoOutlook().catch(e=>say('No se pudo armar el correo: '+(e.message||e))));
 $('#mv-mt').addEventListener('click',correoMailto);
 $('#mv-todos').addEventListener('change',renderMovs);
-$('#cu-ver').addEventListener('click',previsualizarCumples);
-$('#cu-ok').addEventListener('click',guardarCumples);
 $('#col-r').addEventListener('click',()=>{S.cfg.colores={...DEFCOL};colores();save('config/general',S.cfg)});
 
 /* ---------- carga ---------- */
@@ -1187,7 +1154,7 @@ function fireDB(fs){
     collection:c=>({get:async()=>({docs:(await fs.collection(c).get()).docs.map(snap)})}),
     all:async()=>{const o={};for(const c of COLS)for(const d of (await fs.collection(c).get()).docs)o[c+'/'+d.id]=dec(d.data());return o},
     load:async o=>{const ks=Object.keys(o).filter(k=>COLS.includes(k.split('/')[0])&&k.split('/').length===2);
-      for(let i=0;i<ks.length;i+=400){const b=fs.batch();for(const k of ks.slice(i,i+400))b.set(fs.doc(k),enc(JSON.parse(JSON.stringify(o[k]))));await b.commit()}}};
+      for(let i=0;i<ks.length;i+=400){const b=fs.batch();for(const k of ks.slice(i,i+400))b.set(fs.doc(k),enc(JSON.parse(JSON.stringify(o[k]))),{merge:true});await b.commit()}}};
   return api;
 }
 function gate(modo,msg){
