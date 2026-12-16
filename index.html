@@ -193,6 +193,15 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 #hm input{width:56px;min-height:40px;text-align:center;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 #res td{font-variant-numeric:tabular-nums;text-align:center}#res td:first-child{text-align:left;font-weight:600}
 #res td.bad{color:var(--bad);font-weight:800}
+#res td.c-ok{background:color-mix(in srgb,#1a9e5a 14%,var(--card));color:light-dark(#137a45,#7fdcaa);font-weight:700}
+#res td.c-l1{background:var(--badt);color:var(--bad);font-weight:800}
+#res td.c-lo{background:var(--bad);color:#fff;font-weight:800}
+#res td.c-up{background:color-mix(in srgb,var(--brand) 26%,var(--card));font-weight:700}
+#res td.c-req{background:var(--brandt)}
+#res td.c-warn{background:var(--acct);font-weight:800}
+#res td.c-aus{background:color-mix(in srgb,#2f6fd6 16%,var(--card));color:light-dark(#1f4fa0,#9cc0ff);font-weight:700}
+#res td.c-cor{background:color-mix(in srgb,#8a4fc8 16%,var(--card));font-weight:700}
+#res td{border-bottom:2px solid var(--card)}
 </style>
 <section class="wrap" id="p-malla" hidden>
   <div class="card">
@@ -201,8 +210,15 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <button id="editReq">Editar malla requerida</button>
       <span style="font-size:13px;color:var(--mut)">Personas en turno sobre las requeridas. Rosa: falta 1 · Rojo: faltan 2 o más.</span>
     </div>
+    <style>#aj{background:var(--brandt);border-radius:14px;padding:12px 14px;margin-bottom:14px}#aj .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}#aj select{min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 8px;font-size:15px}#aj b{color:var(--brand)}</style>
+    <div id="aj" hidden>
+      <div class="row"><b>Ajuste rápido:</b> turno <select id="aj-t"><option value="M">Mañana</option><option value="V">Tarde</option></select> · un asesor más el <select id="aj-mas"><option value="0">Lunes</option><option value="1">Martes</option><option value="2">Miércoles</option><option value="3">Jueves</option><option value="4">Viernes</option><option value="5">Sábado</option><option value="6" selected>Domingo</option></select> y uno menos el <select id="aj-menos"><option value="0">Lunes</option><option value="1">Martes</option><option value="2">Miércoles</option><option value="3">Jueves</option><option value="4" selected>Viernes</option><option value="5">Sábado</option><option value="6">Domingo</option></select></div>
+      <div class="row" style="margin-top:8px">Mover el descanso de <select id="aj-a" style="max-width:100%"></select> <button class="pri" id="aj-go">Aplicar</button> <button id="aj-undo" hidden>Deshacer</button></div>
+      <div id="aj-msg" style="font-size:13px;color:var(--mut);margin-top:6px"></div>
+    </div>
     <div class="scroll"><table id="hm"></table></div>
     <h3 style="font-size:20px;margin:24px 0 8px">Resumen por día</h3>
+    <p style="font-size:13px;color:var(--mut);margin:0 0 8px">Verde: cubierto o igual al cupo · Rosa: falta 1 · Rojo: faltan 2 o más · Morado fuerte: sobra · Amarillo: descansos distintos al cupo · Azul: ausencias · Lila: días cortos</p>
     <div class="scroll"><table id="res"></table></div>
   </div>
 </section>
@@ -957,6 +973,45 @@ function aplicarCumplesSemanas(ids){
   return tocadas.size;
 }
 
+/* ---------- ajuste rápido de descansos ---------- */
+let ultimoAjuste=null;
+function restDe(k,id){const w=S.sem[k];if(!w||!w.asig[id])return null;const r=w.asig[id].indexOf('DESC');return r<0?null:r}
+function candidatosAjuste(w,cp,t,dMas,dMenos){
+  const G=S.cfg.maxDias||8,prevK=addD(w.lunes,-7),nextK=addD(w.lunes,7);
+  return S.ases.filter(a=>a.campana===cp&&w.asig[a.id]&&turnoDe(a,w)===t&&w.asig[a.id][dMas]==='DESC'&&iv(w.asig[a.id][dMenos])&&w.asig[a.id][dMenos]!=='8-12')
+   .map(a=>{let c=0,motivo=[];const p=restDe(prevK,a.id),n=restDe(nextK,a.id);
+     if(p!=null){const g=7+dMenos-p;if(g>G){c+=1000*(g-G);motivo.push(`${g} días sin descansar`)}if(p===dMenos){c+=dMenos>=5?500:300;motivo.push(`repite ${DIAS[dMenos]}`)}}
+     if(n!=null){const g=7+n-dMenos;if(g>G){c+=1000*(g-G);motivo.push(`${g} días hasta su siguiente descanso`)}}
+     const hist=Object.keys(S.sem).filter(k=>k<w.lunes).map(k=>restDe(k,a.id)).filter(r=>r!=null),fds=hist.filter(r=>r>=5).length;
+     if(dMas>=5)c-=10*fds;if(dMenos>=5)c+=10*fds;c+=3*hist.filter(r=>r===dMenos).length;
+     return{a,c,motivo}}).sort((x,y)=>x.c-y.c||(nom(x.a)<nom(y.a)?-1:1));
+}
+function renderAjuste(){
+  const w=semana(),box=$('#aj');if(!box)return;if(!w||!editReq){box.hidden=true;return}box.hidden=false;
+  const t=$('#aj-t').value,dMas=+$('#aj-mas').value,dMenos=+$('#aj-menos').value,sel=$('#aj-a');
+  $('#aj-t').innerHTML=['M','V'].map(x=>`<option value="${x}"${x===t?' selected':''}>${TURNO[x].l} (${TURNO[x].n})</option>`).join('');
+  if(dMas===dMenos){sel.innerHTML='';$('#aj-msg').textContent='Elige dos días distintos.';$('#aj-go').disabled=true;return}
+  const L=candidatosAjuste(w,camp,$('#aj-t').value,dMas,dMenos),prev=sel.value;
+  sel.innerHTML=L.map((o,i)=>`<option value="${esc(o.a.id)}"${o.a.id===prev?' selected':''}>${esc(nom(o.a))}${i===0?' (sugerido)':''}${o.motivo.length?' · '+esc(o.motivo.join(', ')):''}</option>`).join('');
+  $('#aj-go').disabled=!L.length;
+  $('#aj-msg').textContent=L.length?`${L.length} persona(s) de ${TURNO[$('#aj-t').value].l.toLowerCase()} descansan el ${DIAS[dMas]} y trabajan el ${DIAS[dMenos]}.`:`Nadie del turno de ${TURNO[$('#aj-t').value].l.toLowerCase()} en ${CAMP[camp]} descansa el ${DIAS[dMas]} y trabaja el ${DIAS[dMenos]}.`;
+  $('#aj-undo').hidden=!(ultimoAjuste&&ultimoAjuste.lunes===w.lunes);
+}
+function aplicarAjuste(){
+  const w=semana(),id=$('#aj-a').value,a=S.ases.find(x=>x.id===id);if(!w||!a)return;
+  const dMas=+$('#aj-mas').value,dMenos=+$('#aj-menos').value,t=turnoDe(a,w);
+  ultimoAjuste={lunes:w.lunes,id,antes:[...w.asig[id]],camp,t};
+  w.asig[id][dMas]=TURNO[t].n;w.asig[id][dMenos]='DESC';ajustarCortos(w,a);w.editada=true;
+  logMov(w,{dias:[dMas,dMenos],cuando:`${DIAS[dMas]} ${parse(addD(w.lunes,dMas)).getDate()} y ${DIAS[dMenos]} ${parse(addD(w.lunes,dMenos)).getDate()}`,quien:nom(a),tipo:'Cambio de descanso',detalle:`Descansa ${DIAS[dMenos]} en vez de ${DIAS[dMas]} (1 más el ${DIAS[dMas]} y 1 menos el ${DIAS[dMenos]}, turno ${TURNO[t].l.toLowerCase()})`});
+  save('semanas/'+S.cur,w);render();
+  const f=faltantes(a.campana,w);say(`${nom(a)} ahora descansa el ${DIAS[dMenos]} y trabaja el ${DIAS[dMas]}.`+(f?` ${CAMP[a.campana]} queda con ${f} franja(s) con faltante.`:' Sin faltantes.'));
+}
+function deshacerAjuste(){
+  const u=ultimoAjuste,w=u&&S.sem[u.lunes];if(!w)return;const a=S.ases.find(x=>x.id===u.id);
+  w.asig[u.id]=[...u.antes];logMov(w,{dias:[],cuando:'—',quien:a?nom(a):u.id,tipo:'Se deshace cambio de descanso',detalle:'Regresa a su descanso anterior'});
+  ultimoAjuste=null;save('semanas/'+u.lunes,w);render();say('Cambio deshecho.');
+}
+
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -989,6 +1044,7 @@ function renderRol(){
   t.innerHTML=h+'</tbody>';
 }
 function renderMalla(){
+  renderAjuste();
   const m=S.mallas[camp],w=semana(),t=$('#hm'),r=$('#res');
   if(!m||!w){t.innerHTML='<tr><td>Sin malla capturada.</td></tr>';r.innerHTML='';return}
   const c=cobertura(camp,w);
@@ -998,13 +1054,14 @@ function renderMalla(){
     return`<td class="${festOff(w,d)?'ok':q-p>=2?'lo':p<q?'l1':p>q?'up':'ok'}"${festOff(w,d)?' title="Festivo: cobertura reducida a propósito"':''}><b>${p}</b><small>de ${q}</small></td>`}).join('')+'</tr>'});
   t.innerHTML=h+'</tbody>';
   const L=enRol(w).filter(a=>a.campana===camp);
-  const rows=[['Franjas con faltante',d=>festOff(w,d)?0:HRS.filter((_,k)=>c[d][k]<m.req[d][k]).length,1],
-    ['Personas faltantes (suma)',d=>HRS.reduce((s,_,k)=>s+Math.max(0,m.req[d][k]-c[d][k]),0),1],
-    ['Horas en turno · programado',d=>c[d].reduce((a,b)=>a+b,0)],['Horas en turno · requerido',d=>m.req[d].reduce((a,b)=>a+b,0)],
+  const sum=d=>c[d].reduce((a,b)=>a+b,0),sreq=d=>m.req[d].reduce((a,b)=>a+b,0),falt=(v)=>v===0?'c-ok':v>=2?'c-lo':'c-l1',cupoD=d=>+((m.cupo||[])[d]??0);
+  const rows=[['Franjas con faltante',d=>festOff(w,d)?0:HRS.filter((_,k)=>c[d][k]<m.req[d][k]).length,falt],
+    ['Personas faltantes (suma)',d=>HRS.reduce((s,_,k)=>s+Math.max(0,m.req[d][k]-c[d][k]),0),(v,d)=>festOff(w,d)&&v?'c-req':falt(v)],
+    ['Horas en turno · programado',sum,(v,d)=>festOff(w,d)?'c-req':v<sreq(d)?(sreq(d)-v>=2?'c-lo':'c-l1'):v>sreq(d)?'c-up':'c-ok'],['Horas en turno · requerido',sreq,()=>'c-req'],
     ['Cupo de descansos',d=>`<input type="number" min="0" data-cupo="${d}" value="${(m.cupo||[])[d]??0}" aria-label="Cupo ${DIAS[d]}" style="width:52px;min-height:34px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--card)">`],
-    ['Descansos',d=>L.filter(a=>w.asig[a.id][d]==='DESC').length],['Ausencias',d=>L.filter(a=>w.asig[a.id][d] in AUS).length],
-    ['Días cortos',d=>L.filter(a=>CORTOS.has(w.asig[a.id][d])).length]];
-  r.innerHTML=`<thead><tr><th></th>${DIAS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`+rows.map(([n,f,b])=>`<tr><td>${n}</td>${DIAS.map((_,d)=>{const v=f(d);return`<td class="${b&&v?'bad':''}">${v}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+    ['Descansos',d=>L.filter(a=>w.asig[a.id][d]==='DESC').length,(v,d)=>v===cupoD(d)?'c-ok':'c-warn'],['Ausencias',d=>L.filter(a=>w.asig[a.id][d] in AUS).length,v=>v?'c-aus':''],
+    ['Días cortos',d=>L.filter(a=>CORTOS.has(w.asig[a.id][d])).length,v=>v?'c-cor':'']];
+  r.innerHTML=`<thead><tr><th></th>${DIAS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`+rows.map(([n,f,b])=>`<tr><td>${n}</td>${DIAS.map((_,d)=>{const v=f(d),k=typeof b==='function'?b(v,d):'';return`<td class="${k}"${k==='c-warn'?` title="No coincide con el cupo (${cupoD(d)})"`:''}>${v}</td>`}).join('')}</tr>`).join('')+'</tbody>';
 }
 function renderPers(){
   const o=(v,l,s)=>`<option value="${v}"${v===s?' selected':''}>${l}</option>`;
@@ -1071,6 +1128,9 @@ function cambiarTurnoSemana(w,a,nuevo){
 $('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.t)return;e.stopImmediatePropagation();const w=semana(),a=S.ases.find(x=>x.id===s.dataset.t);if(!w||!a)return;
   cambiarTurnoSemana(w,a,s.value);save('semanas/'+S.cur,w);render();
   const f=faltantes(a.campana,w);say(`${nom(a)} pasó a ${TURNO[s.value].l.toLowerCase()} toda la semana.`+(f?` Ojo: ${CAMP[a.campana]} queda con ${f} franja(s) con faltante; revisa Cobertura por hora.`:' La cobertura sigue completa.'))},true);
+for(const id of ['aj-t','aj-mas','aj-menos'])$('#'+id).addEventListener('change',renderAjuste);
+$('#aj-go').addEventListener('click',aplicarAjuste);
+$('#aj-undo').addEventListener('click',deshacerAjuste);
 let verRev=false;
 $('#alertas').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const w=semana();if(!w)return;
   if(b.dataset.ver){verRev=!verRev;renderRol();return}
