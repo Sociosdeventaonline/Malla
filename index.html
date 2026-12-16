@@ -422,8 +422,10 @@ const jornadaDe=l=>{const y=parse(addD(l,6)).getFullYear();return y<=2026?48:y>=
 
 /* guardado */
 const timers={};
+let histT=null;
 function save(path,data){
   if(!db){say('Sin conexión: este cambio no se guardará.');return}
+  if(path.startsWith('semanas/')){clearTimeout(histT);histT=setTimeout(()=>{try{renderHist()}catch(e){}},150)}
   LW[path]=Date.now();clearTimeout(timers[path]);
   timers[path]=setTimeout(async()=>{
     try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));$('#sync').textContent='Guardado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}
@@ -710,7 +712,7 @@ function filasHist(id){
   for(const k of Object.keys(S.sem).sort().reverse()){const w=S.sem[k];
     for(const a of S.ases){if(id&&a.id!==id)continue;const d=w.asig[a.id];if(!d)continue;
       const r=d.indexOf('DESC'),cortos=d.map((c,i)=>CORTOS.has(c)?`${DIAS[i]} ${c}`:null).filter(Boolean),aus=d.map((c,i)=>c in AUS?`${DIAS[i]} ${AUS[c]}`:null).filter(Boolean);
-      out.push({k,a,turno:TURNO[turnoDe(a,w)].l,comida:comidaDe(a,w),desc:r>=0?DIAS[r]:'—',cortos:cortos.join(', '),aus:aus.join(', '),cum:d.includes('8-12')?DIAS[d.indexOf('8-12')]:'',h:estado(d,w.jornada||jornadaDe(k)).h})}}
+      out.push({k,a,turno:TURNO[turnoDe(a,w)].l,comida:comidaDe(a,w),desc:r>=0?d.map((c,i)=>c==='DESC'?DIAS[i]:null).filter(Boolean).join(', '):'—',descL:d.map((c,i)=>c==='DESC'?DIAS[i]:null).filter(Boolean),cortos:cortos.join(', '),aus:aus.join(', '),cum:d.includes('8-12')?DIAS[d.indexOf('8-12')]:'',h:estado(d,w.jornada||jornadaDe(k)).h})}}
   return out;
 }
 function renderHist(){
@@ -720,7 +722,7 @@ function renderHist(){
   const F=filasHist(v);
   $('#hist').innerHTML=`<thead><tr><th>Semana</th>${v?'':'<th>Asesor</th>'}<th>Turno</th><th>Comida</th><th>Descanso</th><th>Días cortos</th><th>Ausencias</th><th>Horas</th></tr></thead><tbody>`+
     (F.length?F.map(r=>`<tr><td style="white-space:nowrap">${fmt(r.k)}</td>${v?'':`<td style="font-weight:600">${esc(nom(r.a))}</td>`}<td>${r.turno}</td><td>${esc(r.comida)}</td><td style="font-weight:700;color:var(--brand)">${r.desc}</td><td style="font-size:13px">${esc(r.cortos)}</td><td style="font-size:13px">${esc(r.aus)}${r.cum?(r.aus?', ':'')+'Cumpleaños '+r.cum:''}</td><td>${r.h}</td></tr>`).join(''):'<tr><td colspan="8" style="color:var(--mut)">Sin historial.</td></tr>')+'</tbody>';
-  if(v){const c=DIAS.map((_,i)=>F.filter(r=>r.desc===DIAS[i]).length),m=F.filter(r=>r.turno==='Mañana').length,t=F.filter(r=>r.turno==='Tarde').length;
+  if(v){const c=DIAS.map((_,i)=>F.filter(r=>r.descL.includes(DIAS[i])).length),m=F.filter(r=>r.turno==='Mañana').length,t=F.filter(r=>r.turno==='Tarde').length;
     $('#h-res').innerHTML=`<b>${F.length}</b> semanas · Mañana <b>${m}</b> · Tarde <b>${t}</b> · Descansos: ${DIAS.map((d,i)=>`${d} <b>${c[i]}</b>`).join(' · ')}`}
   else $('#h-res').textContent=`${Object.keys(S.sem).length} semana(s) guardadas en este navegador.`;
 }
@@ -730,7 +732,7 @@ function exportHist(){
   for(const r of F)T.push([{v:fdate(r.k),s:X.txt},{v:nom(r.a),s:X.txt},{v:CAMP[r.a.campana],s:X.txt},{v:r.turno,s:X.txt},{v:hhmm(r.comida),s:X.txt},{v:r.desc,s:X.num},{v:r.cortos,s:X.txt},{v:r.aus,s:X.txt},{v:r.cum,s:X.txt},{v:r.h,s:X.num}]);
   const U=[[...['ASESOR','CAMPAÑA','SEMANAS','MAÑANA','TARDE',...DLARGO.map(d=>'DESC. '+d),...['12-13','13-14','14-15','15-16','16-17'].map(c=>'COMIDA '+c)].map(v=>({v,s:X.nav}))]];
   for(const a of [...S.ases].sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1))){const G=F.filter(r=>r.a===a);if(!G.length)continue;
-    U.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:G.length,s:X.num},{v:G.filter(r=>r.turno==='Mañana').length,s:X.num},{v:G.filter(r=>r.turno==='Tarde').length,s:X.num},...DIAS.map(d=>({v:G.filter(r=>r.desc===d).length,s:X.num})),...['12-13','13-14','14-15','15-16','16-17'].map(c=>({v:G.filter(r=>r.comida===c).length,s:X.num}))])}
+    U.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:G.length,s:X.num},{v:G.filter(r=>r.turno==='Mañana').length,s:X.num},{v:G.filter(r=>r.turno==='Tarde').length,s:X.num},...DIAS.map(d=>({v:G.filter(r=>r.descL.includes(d)).length,s:X.num})),...['12-13','13-14','14-15','15-16','16-17'].map(c=>({v:G.filter(r=>r.comida===c).length,s:X.num}))])}
   const ks=Object.keys(S.sem).sort(),G=S.cfg.maxDias||8;
   const TB=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},...ks.map(k=>({v:fdate(k).slice(0,5),s:X.nav})),...DIAS.map(d=>({v:d,s:X.nav})),{v:'FIN DE SEM.',s:X.nav},{v:'REPITE',s:X.nav},{v:'MÁX. DÍAS',s:X.nav}]];
   for(const a of [...S.ases].sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(nom(x)<nom(y)?-1:1))){
