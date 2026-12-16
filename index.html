@@ -321,6 +321,13 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
     <div class="scroll"><table class="lst" id="fest"></table></div>
   </div>
   <div class="card" style="margin-top:16px">
+    <h3 style="font-size:19px;margin-bottom:6px">Cumpleaños <span id="cu-n" class="mvn"></span></h3>
+    <p class="note">Copia de tu Excel las columnas <b>Nombre</b> y <b>Fecha de cumpleaños</b> y pégalas aquí. El portal guarda solo el <b>día y el mes</b> (el año se descarta) y desde ahí aplica solo, cada año, el horario de 8:00 a 12:00. También se aplica en las semanas que ya estén generadas.</p>
+    <textarea id="cu-txt" rows="6" style="width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:10px;font:14px/1.4 ui-monospace,Consolas,monospace" placeholder="NOMBRE COMPLETO&#9;dd/mm/aaaa&#10;NOMBRE COMPLETO&#9;dd/mm"></textarea>
+    <div class="bar" style="margin-top:8px"><button id="cu-ver">Revisar lista</button><button class="pri" id="cu-ok" hidden>Guardar</button></div>
+    <div class="scroll"><table class="lst" id="cu-prev"></table></div>
+  </div>
+  <div class="card" style="margin-top:16px">
     <h3 style="font-size:19px;margin-bottom:6px">Correo de movimientos</h3>
     <p class="note">A quién se envía el aviso de movimientos. Separa varios correos con coma.</p>
     <div class="form" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
@@ -923,6 +930,60 @@ function renderMovs(){
   t.innerHTML=L.length?`<thead><tr><th>Registrado</th><th>Día(s)</th><th>Asesor</th><th>Movimiento</th><th>Detalle</th><th>Correo</th></tr></thead><tbody>`+L.map(m=>`<tr style="${m.env?'opacity:.55':''}"><td style="white-space:nowrap;font-size:12px">${new Date(m.ts).toLocaleString('es-MX',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}<br><span style="color:var(--mut)">${esc(m.por||'')}</span></td><td style="white-space:nowrap">${esc(m.cuando)}</td><td style="font-weight:600">${esc(m.quien)}</td><td>${esc(m.tipo)}</td><td style="font-size:13px">${esc(m.detalle)}</td><td style="font-size:12px">${m.env?'Enviado':'Pendiente'}</td></tr>`).join('')+'</tbody>':'<tr><td style="color:var(--mut)">Aún no hay movimientos en esta semana. Cada cambio que hagas en el rol o en Ausencias se anota aquí.</td></tr>';
 }
 
+/* ---------- cumpleaños en lote ---------- */
+const normN=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const slugN=s=>normN(s).toLowerCase().replace(/ /g,'-');
+function fechaDM(t){
+  t=String(t||'').trim();let m;
+  if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t))return[+m[3],+m[2]];
+  if(m=/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/.exec(t))return[+m[1],+m[2]];
+  const MES=['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+  if(m=/^(\d{1,2})\s*(?:DE\s*)?([A-ZÁÉÍÓÚ]{3})/i.exec(normN(t)))return[+m[1],MES.indexOf(m[2].slice(0,3))+1];
+  return null;
+}
+function buscarAsesor(nombre){
+  const n=normN(nombre),sl=slugN(nombre);
+  let a=S.ases.find(x=>x.id===sl)||S.ases.find(x=>normN(x.nombre)===n);
+  if(a)return a;
+  const c=S.ases.filter(x=>x.id.startsWith(sl.split('-').slice(0,2).join('-')+'-'));if(c.length===1)return c[0];
+  const t=n.split(' ');const c2=S.ases.filter(x=>{const k=normN(nom(x)).split(' ');return k[0]===t[0]&&k[1]&&t.slice(1).some(p=>p[0]===k[1][0])});
+  return c2.length===1?c2[0]:null;
+}
+let cumPrev=[];
+function previsualizarCumples(){
+  const txt=$('#cu-txt').value;cumPrev=[];
+  for(const ln of txt.split(/\r?\n/)){if(!ln.trim())continue;
+    const p=ln.split(/\t|;|,(?=\s*\d)|\s{2,}/).map(x=>x.trim()).filter(Boolean);if(p.length<2)continue;
+    const fecha=p[p.length-1],nombre=p.slice(0,-1).join(' ');if(/^nombre$/i.test(nombre))continue;
+    const dm=fechaDM(fecha),a=buscarAsesor(nombre);
+    const ok=dm&&dm[1]>=1&&dm[1]<=12&&dm[0]>=1&&dm[0]<=new Date(2024,dm[1],0).getDate();
+    cumPrev.push({nombre,a,cumple:ok?`${String(dm[1]).padStart(2,'0')}-${String(dm[0]).padStart(2,'0')}`:null});
+  }
+  const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const okN=cumPrev.filter(r=>r.a&&r.cumple).length;
+  $('#cu-prev').innerHTML=cumPrev.length?`<thead><tr><th>De tu lista</th><th>Asesor en el portal</th><th>Cumpleaños</th></tr></thead><tbody>`+cumPrev.map(r=>`<tr><td style="font-size:13px">${esc(r.nombre.split(' ')[0])} …</td><td style="font-weight:600;${r.a?'':'color:var(--bad)'}">${r.a?esc(nom(r.a)):'No lo encontré'}</td><td style="${r.cumple?'':'color:var(--bad)'}">${r.cumple?`${+r.cumple.slice(3)} de ${MES[+r.cumple.slice(0,2)-1]}`:'Fecha no válida'}</td></tr>`).join('')+'</tbody>':'';
+  $('#cu-ok').hidden=!okN;$('#cu-ok').textContent=`Guardar ${okN} cumpleaños`;
+}
+function aplicarCumplesSemanas(ids){
+  const hoy=hoyISO(),tocadas=new Set();
+  for(const k of Object.keys(S.sem)){if(addD(k,6)<hoy)continue;const w=S.sem[k];
+    for(const a of S.ases){if(ids&&!ids.includes(a.id))continue;const d=w.asig[a.id];if(!d)continue;let cambio=false;
+      for(let i=0;i<7;i++){const f=addD(k,i);
+        if(d[i]==='8-12'&&!(a.cumple===f.slice(5))&&!S.aus.some(x=>x.asesor===a.id&&x.tipo==='CUM'&&x.desde<=f&&f<=x.hasta)){d[i]=TURNO[turnoDe(a,w)].n;cambio=true}
+        if(a.cumple===f.slice(5)&&iv(d[i])&&d[i]!=='8-12'){d[i]='8-12';cambio=true;logMov(w,{dias:[i],cuando:`${DIAS[i]} ${parse(f).getDate()}`,quien:nom(a),tipo:'Cumpleaños',detalle:'Trabaja de 8:00 a 12:00'})}}
+      if(cambio){ajustarCortos(w,a);tocadas.add(k)}}
+    if(tocadas.has(k))save('semanas/'+k,w)}
+  return tocadas.size;
+}
+function guardarCumples(){
+  const L=cumPrev.filter(r=>r.a&&r.cumple);if(!L.length)return;
+  for(const r of L){r.a.cumple=r.cumple;save('asesores/'+r.a.id,r.a)}
+  const n=aplicarCumplesSemanas(L.map(r=>r.a.id));
+  $('#cu-txt').value='';cumPrev=[];$('#cu-prev').innerHTML='';$('#cu-ok').hidden=true;render();
+  const fal=S.ases.filter(a=>a.activo&&a.campana!=='ADM'&&!a.cumple).length;
+  say(`Listo: ${L.length} cumpleaños guardados (solo día y mes).${n?` Se aplicaron en ${n} semana(s) ya generada(s).`:''}${fal?` Faltan ${fal} asesores sin cumpleaños.`:''}`);
+}
+
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -992,6 +1053,7 @@ function renderAus(){
     `<tr data-id="${esc(x.id)}"><td style="font-weight:600;font-size:14px">${esc(nm(x.asesor))}</td><td>${AUSL[x.tipo]||esc(x.tipo)}</td><td>${fmt(x.desde)}</td><td>${fmt(x.hasta)}</td><td style="font-size:13px;color:var(--mut)">${esc(x.obs||'')}</td><td><button data-del="1">Quitar</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mut)">Sin ausencias registradas.</td></tr>')+'</tbody>';
 }
 function renderAj(){
+  {const act=S.ases.filter(a=>a.activo),n=act.filter(a=>a.cumple).length;$('#cu-n').textContent=`${n} de ${act.length} cargados`;$('#cu-n').className='mvn'+(n<act.length?' on':'')}
   {const c=S.cfg.correo||{};for(const[k,id] of [['para','co-para'],['cc','co-cc'],['firma','co-firma']])if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]||''}
   renderFest();
   $('#maxDias').value=S.cfg.maxDias||8;
@@ -1069,7 +1131,7 @@ $('#copiar').addEventListener('click',async()=>{const w=semana();if(!w)return;co
 $('#pers').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('tr').dataset.id,a=S.ases.find(x=>x.id===id);
   if(f==='cumple'){const m=/^(\d{1,2})\/(\d{1,2})$/.exec(e.target.value.trim());if(e.target.value.trim()&&!m){say('Escribe el cumpleaños como dd/mm, por ejemplo 07/03.');return}a.cumple=m?String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0'):''}
   else a[f]=f==='rota'?e.target.checked:e.target.value.trim();
-  nombresCortos();save('asesores/'+id,a);renderRol();renderKPI()});
+  nombresCortos();save('asesores/'+id,a);if(f==='cumple')aplicarCumplesSemanas([id]);renderRol();renderKPI();renderMalla()});
 $('#pers').addEventListener('click',e=>{const x=e.target.dataset.x;if(!x)return;const id=e.target.closest('tr').dataset.id,a=S.ases.find(y=>y.id===id);a.activo=x==='alta';save('asesores/'+id,a);renderPers()});
 $('#a-d').innerHTML=DIAS.map((d,i)=>`<option value="${i}"${i===6?' selected':''}>${d}</option>`).join('');
 $('#alta').addEventListener('submit',e=>{e.preventDefault();const n=$('#a-n').value.trim().toUpperCase();if(!n)return;
@@ -1099,6 +1161,8 @@ for(const[k,id] of [['para','co-para'],['cc','co-cc'],['firma','co-firma']])$('#
 $('#mv-ol').addEventListener('click',()=>correoOutlook().catch(e=>say('No se pudo armar el correo: '+(e.message||e))));
 $('#mv-mt').addEventListener('click',correoMailto);
 $('#mv-todos').addEventListener('change',renderMovs);
+$('#cu-ver').addEventListener('click',previsualizarCumples);
+$('#cu-ok').addEventListener('click',guardarCumples);
 $('#col-r').addEventListener('click',()=>{S.cfg.colores={...DEFCOL};colores();save('config/general',S.cfg)});
 
 /* ---------- carga ---------- */
