@@ -1027,6 +1027,21 @@ function deshacerAjuste(){
   ultimoAjuste=null;save('semanas/'+u.lunes,w);render();say('Cambio deshecho.');
 }
 
+
+// Corrige los descansos reales de semanas ya guardadas: solo mueve el DESC, respeta lo demás
+function importarDescansos(D){
+  let n=0,sem=0;const nuevas=[],noEnc=new Set();
+  for(const[l,M] of Object.entries(D).sort()){
+    let w=S.sem[l];if(!w){w=S.sem[l]={lunes:l,asig:{},turnos:{},jornada:jornadaDe(l),alertas:[],origen:'Descansos importados'};nuevas.push(l)}
+    let cambio=false;
+    for(const[id,dia] of Object.entries(M)){const a=S.ases.find(x=>x.id===id);if(!a){noEnc.add(id);continue}
+      const t=turnoDe(a,w),base=TURNO[t].n;let d=w.asig[id]?[...w.asig[id]]:Array(7).fill(base);
+      d=d.map((c,i)=>c==='DESC'&&i!==dia?base:c);if(d[dia]!=='DESC'){d[dia]='DESC';cambio=true;n++}
+      if(JSON.stringify(d)!==JSON.stringify(w.asig[id]))cambio=true;w.asig[id]=d;if(!w.turnos[id])w.turnos[id]=t;ajustarCortos(w,a)}
+    if(cambio){w.editada=true;save('semanas/'+l,w);sem++}}
+  render();
+  return`Descansos actualizados: ${n} cambio(s) en ${sem} semana(s).`+(nuevas.length?` Semanas nuevas: ${nuevas.map(fmt).join(', ')}.`:'')+(noEnc.size?` No encontré a: ${[...noEnc].join(', ')}.`:'')+' Si la siguiente semana ya estaba generada, revisa sus alertas o regenérala.';
+}
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -1198,7 +1213,8 @@ document.querySelector('#p-aj').addEventListener('change',e=>{const i=e.target;
   if(i.id==='col-b'||i.id==='col-a'){S.cfg.colores={brand:$('#col-b').value,acc:$('#col-a').value};colores();save('config/general',S.cfg)}});
 $('#bk-d').addEventListener('click',async()=>{if(!db)return;const b=new Blob([JSON.stringify(await db.all(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='malla-respaldo-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);say('Respaldo descargado.')});
 $('#bk-i').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  try{const o=JSON.parse(await f.text());if(typeof o!=='object'||!Object.keys(o).some(k=>/^(asesores|semanas)\//.test(k)))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();if(Object.keys(o).some(k=>k.startsWith('asesores/')))aplicarCumplesSemanas();$('#subir').hidden=true;{const ns=Object.keys(o).filter(k=>k.startsWith('semanas/')).length,na=Object.keys(o).filter(k=>k.startsWith('asesores/')).length;say('Importado: '+[ns?ns+' semana(s) de historial':'',na?'datos de '+na+' asesor(es)':''].filter(Boolean).join(' y ')+'. Lo demás no se tocó.')}}
+  try{const o=JSON.parse(await f.text());if(o&&o.descansos){if(!db)throw new Error('primero inicia sesión');say(importarDescansos(o.descansos));e.target.value='';return}
+    if(typeof o!=='object'||!Object.keys(o).some(k=>/^(asesores|semanas)\//.test(k)))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();if(Object.keys(o).some(k=>k.startsWith('asesores/')))aplicarCumplesSemanas();$('#subir').hidden=true;{const ns=Object.keys(o).filter(k=>k.startsWith('semanas/')).length,na=Object.keys(o).filter(k=>k.startsWith('asesores/')).length;say('Importado: '+[ns?ns+' semana(s) de historial':'',na?'datos de '+na+' asesor(es)':''].filter(Boolean).join(' y ')+'. Lo demás no se tocó.')}}
   catch(err){say('No se pudo importar: '+(err.message||err))}e.target.value=''});
 $('#fest').addEventListener('change',e=>{const i=e.target,f=i.closest('tr').dataset.f,k=i.dataset.k;if(!k)return;const fe=festivo(f)||{};
   if(k==='modo')guardarFest(f,{modo:i.value,nombre:fe.nombre,g:fe.g||{FIN:0,CHIP:0}});else guardarFest(f,{g:{...(fe.g||{FIN:0,CHIP:0}),[k]:Math.max(0,+i.value||0)}})});
