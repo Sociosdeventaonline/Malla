@@ -873,12 +873,25 @@ function ultimoDesc(id,hasta){
     for(let i=6;i>=0;i--){const f=addD(k,i);if(f>hasta)continue;if(d[i]==='DESC'||d[i]==='FEST')return{fecha:f,dias:diasEntre(f,hasta),fest:d[i]==='FEST'}}}
   return null;
 }
+const fCorta=f=>`${DIAS[(parse(f).getDay()+6)%7]} ${parse(f).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}`;
+// Semana pasada o futura: último descanso ANTES de que empiece esa semana (incluye los ya programados)
+function celdaUltSemana(a,w,G){
+  const u=ultimoDesc(a.id,addD(w.lunes,-1)),d=w.asig[a.id]||[],r=d.findIndex(c=>c==='DESC'||c==='FEST');
+  if(!u)return`<td class="ud" style="color:var(--mut)">Sin registro<small>antes del ${fCorta(w.lunes)}</small></td>`;
+  const futuro=u.fecha>hoyISO(),tip=(u.fest?'Descanso por festivo':'Descanso semanal')+(futuro?' (programado)':'');
+  if(r>=0){const g=diasEntre(u.fecha,addD(w.lunes,r)),c=g>G?'var(--bad)':g>=G-1?'#b45309':'var(--brand)';
+    return`<td class="ud" title="${tip}"><b style="color:${c}">${fCorta(u.fecha)}</b><small>${g} días hasta su descanso del ${DIAS[r]}</small></td>`}
+  const g=diasEntre(u.fecha,addD(w.lunes,6));
+  return`<td class="ud" title="${tip}"><b style="color:var(--brand)">${fCorta(u.fecha)}</b><small>sin descanso esta semana (${g} días al domingo)</small></td>`;
+}
 function celdaUlt(a){
-  const u=ultimoDesc(a.id),G=S.cfg.maxDias||8;
+  const w=semana(),hoy=hoyISO(),G=S.cfg.maxDias||8;
+  if(w&&!(hoy>=w.lunes&&hoy<=addD(w.lunes,6)))return celdaUltSemana(a,w,G);
+  const u=ultimoDesc(a.id);
   if(!u){const h=hoyISO();let nx=null;for(const k of Object.keys(S.sem).sort()){const d=S.sem[k].asig[a.id];if(!d)continue;for(let i=0;i<7;i++){const f=addD(k,i);if(f>=h&&(d[i]==='DESC'||d[i]==='FEST')){nx=f;break}}if(nx)break}
     return`<td class="ud" style="color:var(--mut)">Sin registro<small>${nx?'Próximo: '+DIAS[(parse(nx).getDay()+6)%7]+' '+parse(nx).toLocaleDateString('es-MX',{day:'numeric',month:'short'}):''}</small></td>`}
   const c=u.dias>G?'var(--bad)':u.dias>=G-1?'#b45309':'var(--brand)';
-  return`<td class="ud" title="${u.fest?'Descanso por festivo':'Descanso semanal'}"><b style="color:${c}">${u.dias===0?'Hoy':u.dias===1?'Hace 1 día':'Hace '+u.dias+' días'}</b><small>${DIAS[(parse(u.fecha).getDay()+6)%7]} ${parse(u.fecha).toLocaleDateString('es-MX',{day:'numeric',month:'short'})}${u.fest?' · festivo':''}</small></td>`;
+  return`<td class="ud" title="${u.fest?'Descanso por festivo':'Descanso semanal'}"><b style="color:${c}">${u.dias===0?'Hoy':u.dias===1?'Hace 1 día':'Hace '+u.dias+' días'}</b><small>${fCorta(u.fecha)}${u.fest?' · festivo':''}${(()=>{if(!w)return'';const d=w.asig[a.id]||[];for(let i=0;i<7;i++){const f=addD(w.lunes,i);if(f>hoy&&(d[i]==='DESC'||d[i]==='FEST'))return' · próximo: '+fCorta(f)}return''})()}</small></td>`;
 }
 /* ---------- movimientos y correo ---------- */
 const quien=()=>{try{return firebase.auth().currentUser.email}catch{return''}};
