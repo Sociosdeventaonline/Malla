@@ -38,7 +38,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 </style>
 <header class="hero">
   <div class="wrap">
-    <div><h1>Malla horaria</h1><p id="sub">Contact Center · Financiamiento, CHIP y Administración</p><div id="sync">Conectando…</div><div id="who" hidden style="font-size:13px;margin-top:6px"><span id="who-e"></span> · <button id="salir" style="min-height:30px;padding:0 10px;border:0;border-radius:8px;font-size:13px;background:#fff;color:#1e1528">Salir</button></div></div>
+    <div><h1>Malla horaria</h1><p id="sub">Contact Center · Financiamiento, CHIP, Administración, Supervisores y Calidad</p><div id="sync">Conectando…</div><div id="who" hidden style="font-size:13px;margin-top:6px"><span id="who-e"></span> · <button id="salir" style="min-height:30px;padding:0 10px;border:0;border-radius:8px;font-size:13px;background:#fff;color:#1e1528">Salir</button></div></div>
     <div class="wk">
       <select id="semana" aria-label="Semana"></select>
       <button class="acc" id="gen">Generar semana siguiente</button>
@@ -89,7 +89,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 </div>
 <section class="wrap"><div class="kpi">
   <div class="card"><b id="kJ">–</b><span id="kJs">jornada de la semana</span></div>
-  <div class="card"><b id="k1">–</b><span>asesores en el rol</span></div>
+  <div class="card"><b id="k1">–</b><span>personas en el rol</span></div>
   <div class="card" id="c2"><b id="k2">–</b><span>franjas con faltante · Financiamiento</span></div>
   <div class="card" id="c3"><b id="k3">–</b><span>franjas con faltante · CHIP</span></div>
   <div class="card" id="c4"><b id="k4">–</b><span>alertas por revisar</span></div>
@@ -112,6 +112,7 @@ nav button[aria-selected=true]{background:var(--brand);color:#fff}
   <nav role="tablist">
     <button role="tab" id="t-rol" aria-selected="true">Rol semanal</button>
     <button role="tab" id="t-malla" aria-selected="false">Cobertura por hora</button>
+    <button role="tab" id="t-staff" aria-selected="false">Supervisores y Calidad</button>
     <button role="tab" id="t-aus" aria-selected="false">Ausencias</button>
     <button role="tab" id="t-pers" aria-selected="false">Personal</button>
     <button role="tab" id="t-hist" aria-selected="false">Historial</button>
@@ -127,19 +128,19 @@ nav button[aria-selected=true]{background:var(--brand);color:#fff}
 table{border-collapse:collapse;width:100%}
 th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
 th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
-#rol td.n{font-weight:600;font-size:14px;width:1%;white-space:nowrap;padding-right:14px}
-#rol td.n small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
-#rol select.tsel{width:auto;min-height:26px;font-size:12px;padding:0 2px;border:1px dashed var(--line);background:transparent;color:var(--mut);font-weight:600}
-#rol .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--brandt);color:var(--brand)}
-#rol tr.g td{border-bottom:0;padding:20px 6px 8px;font-family:Poppins,sans-serif;font-weight:700;font-size:19px;color:var(--brand)}
-#rol select{width:76px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;padding:0 3px;font-variant-numeric:tabular-nums}
-#rol select.c{background:var(--acct);border-color:var(--acc);font-weight:700}
-#rol select.b{background:var(--acc);border-color:var(--acc);color:#1e1528;font-weight:700}
-#rol select.f{background:#fde68a;border-color:#f59e0b;color:#78350f;font-weight:700}
-#rol select.d{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
-#rol select.x{background:var(--soft);color:var(--mut);font-style:italic}
-#rol td.ud{white-space:nowrap;font-size:13px}#rol td.ud small{display:block;font-size:11px;color:var(--mut)}
-#rol td.h{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+:is(#rol,#rolS) td.n{font-weight:600;font-size:14px;width:1%;white-space:nowrap;padding-right:14px}
+:is(#rol,#rolS) td.n small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+:is(#rol,#rolS) select.tsel{width:auto;min-height:26px;font-size:12px;padding:0 2px;border:1px dashed var(--line);background:transparent;color:var(--mut);font-weight:600}
+:is(#rol,#rolS) .tg{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--brandt);color:var(--brand)}
+:is(#rol,#rolS) tr.g td{border-bottom:0;padding:20px 6px 8px;font-family:Poppins,sans-serif;font-weight:700;font-size:19px;color:var(--brand)}
+:is(#rol,#rolS) select{width:76px;min-height:38px;border:1px solid var(--line);border-radius:9px;background:var(--card);font-size:14px;padding:0 3px;font-variant-numeric:tabular-nums}
+:is(#rol,#rolS) select.c{background:var(--acct);border-color:var(--acc);font-weight:700}
+:is(#rol,#rolS) select.b{background:var(--acc);border-color:var(--acc);color:#1e1528;font-weight:700}
+:is(#rol,#rolS) select.f{background:#fde68a;border-color:#f59e0b;color:#78350f;font-weight:700}
+:is(#rol,#rolS) select.d{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+:is(#rol,#rolS) select.x{background:var(--soft);color:var(--mut);font-style:italic}
+:is(#rol,#rolS) td.ud{white-space:nowrap;font-size:13px}:is(#rol,#rolS) td.ud small{display:block;font-size:11px;color:var(--mut)}
+:is(#rol,#rolS) td.h{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
 .st{font-size:12px;font-weight:600;white-space:nowrap;color:var(--brand)}.st.bad{color:var(--bad)}
 </style>
 <section class="wrap" id="p-rol">
@@ -154,6 +155,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
       <button class="acc" id="xls">Exportar a Excel</button>
       <button id="copiar">Copiar para Excel</button>
       <button id="borrar" style="color:var(--bad);border-color:var(--badt)">Eliminar esta semana</button>
+      <span style="align-self:center;font-size:12px;color:var(--mut)">Ctrl+Z deshace · Ctrl+Y rehace</span>
       <label style="font-size:14px;color:var(--mut)">Jornada <input id="jornada" type="number" min="30" max="48" step="2" style="width:64px;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:0 6px;background:var(--card)"> h</label>
     </div>
     <div class="leg">
@@ -203,6 +205,13 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
 #res td.c-cor{background:color-mix(in srgb,#8a4fc8 16%,var(--card));font-weight:700}
 #res td{border-bottom:2px solid var(--card)}
 </style>
+<section class="wrap" id="p-staff" hidden>
+  <div class="card">
+    <p style="margin:0 0 12px;color:var(--mut);font-size:14px">Horario de supervisores y calidad de la semana elegida arriba. Va aparte de la malla de asesores: no cuenta en la cobertura ni en el Excel de asesores. Se genera junto con la semana y puedes cambiar cualquier celda.</p>
+    <div class="bar"><button class="acc" id="xlsS">Exportar a Excel</button><span style="align-self:center;font-size:12px;color:var(--mut)">Ctrl+Z deshace · Ctrl+Y rehace</span></div>
+    <div class="scroll"><table id="rolS"></table></div>
+  </div>
+</section>
 <section class="wrap" id="p-malla" hidden>
   <div class="card">
     <div class="bar">
@@ -251,7 +260,7 @@ th{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
   <div class="card">
     <form class="form" id="alta">
       <label>Nombre<input id="a-n" required></label>
-      <label>Campaña<select id="a-c"><option value="FIN">Financiamiento</option><option value="CHIP">CHIP</option><option value="ADM">Administración</option></select></label>
+      <label>Campaña<select id="a-c"><option value="FIN">Financiamiento</option><option value="CHIP">CHIP</option><option value="ADM">Administración</option><option value="SUP">Supervisores</option><option value="CAL">Calidad</option></select></label>
       <label>Turno de inicio<select id="a-t"><option value="M">Mañana 8-17</option><option value="V">Tarde 11-20</option><option value="A">Admin 9-18</option></select></label>
       <label>Comida fija<input id="a-co" placeholder="auto"></label>
       <label>Descanso inicial<select id="a-d"></select></label>
@@ -361,7 +370,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 const HRS=[8,9,10,11,12,13,14,15,16,17,18,19];
-const CAMP={FIN:'Financiamiento',CHIP:'CHIP',ADM:'Administración'};
+const CAMP={FIN:'Financiamiento',CHIP:'CHIP',ADM:'Administración',SUP:'Supervisores',CAL:'Calidad'};
+const STAFF=new Set(['SUP','CAL']);
+const rotaADM=a=>a.campana==='ADM'&&a.rota===true;
 const TURNO={M:{n:'8-17',c:['8-15','10-17'],l:'Mañana'},V:{n:'11-20',c:['13-20','11-18'],l:'Tarde'},A:{n:'9-18',c:['9-16'],l:'Admin'}};
 const AUS={VAC:'Vacaciones',INC:'Incapacidad',PER:'Permiso'};
 const OPC=['8-17','8-15','10-17','11-20','11-18','13-20','9-18','9-16','8-12','DESC','FEST','VAC','INC','PER'];
@@ -372,7 +383,7 @@ const CHIPSEQ=[1,2,3,4,5,6];
 const DEFCOL={brand:'#5B2A86',acc:'#FFC72C'};
 const iv=c=>{const m=/^(\d+)-(\d+)$/.exec(c||'');return m?[+m[1],+m[2]]:null};
 const horas=c=>{if(c==='8-12')return 4;const v=iv(c);return v?v[1]-v[0]-1:0};
-const ORD='FIN CHIP ADM';
+const ORD='FIN CHIP ADM SUP CAL';
 
 let db=null,camp='FIN',editReq=false;
 const S={ases:[],mallas:{},sem:{},aus:[],cfg:{},cur:null};
@@ -394,7 +405,7 @@ async function recargar(){
   S.ases=as.docs.map(d=>{const v=d.data();return{...v,id:v.id||d.id}});S.mallas={};S.sem={};
   for(const d of ms.docs){const v=d.data();S.mallas[v.campana||d.id]={...v}}
   for(const d of ss.docs){const v=d.data();S.sem[v.lunes||d.id]={turnos:{},alertas:[],...v}}
-  S.aus=au.docs.map(d=>({...d.data(),id:d.data().id||d.id}));S.cfg=cf.exists?cf.data():{};
+  S.aus=au.docs.map(d=>({...d.data(),id:d.data().id||d.id}));S.cfg=cf.exists?cf.data():{};baseSem={};
   const ks=Object.keys(S.sem).sort();S.cur=ks[ks.length-1]||null;render();
 }
 /* nombre corto: primer nombre + inicial del primer apellido */
@@ -425,7 +436,7 @@ const timers={};
 let histT=null;
 function save(path,data){
   if(!db){say('Sin conexión: este cambio no se guardará.');return}
-  if(path.startsWith('semanas/')){clearTimeout(histT);histT=setTimeout(()=>{try{renderHist()}catch(e){}},150)}
+  if(path.startsWith('semanas/')){regCambio(path.slice(8),JSON.stringify(data));clearTimeout(histT);histT=setTimeout(()=>{try{renderHist()}catch(e){}},150)}
   LW[path]=Date.now();clearTimeout(timers[path]);
   timers[path]=setTimeout(async()=>{
     try{await db.doc(path).set(JSON.parse(JSON.stringify(data)));$('#sync').textContent='Guardado '+new Date().toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}
@@ -441,6 +452,7 @@ function colores(){const c=S.cfg.colores||DEFCOL,r=document.documentElement.styl
 /* datos de la semana */
 const semana=()=>S.sem[S.cur];
 const turnoDe=(a,w)=>(w&&w.turnos&&w.turnos[a.id])||a.turno;
+const enRolA=w=>enRol(w).filter(a=>!STAFF.has(a.campana));
 const enRol=w=>S.ases.filter(a=>w&&w.asig[a.id]).sort((x,y)=>ORD.indexOf(x.campana)-ORD.indexOf(y.campana)||(turnoDe(x,w)>turnoDe(y,w)?1:turnoDe(x,w)<turnoDe(y,w)?-1:0)||(x.orden||0)-(y.orden||0));
 function cobertura(cp,w){
   const c=DIAS.map(()=>HRS.map(()=>0));
@@ -476,19 +488,25 @@ function generar(l){
   const ausM={};for(const a of ppl)ausM[a.id]=ausDe(a.id,l);
   // 1. turnos
   for(const a of ppl){
-    if(a.campana==='ADM'){w.turnos[a.id]='A';continue}
+    if(a.campana==='ADM'&&!rotaADM(a)){w.turnos[a.id]='A';continue}
     const pt=prev&&prev.asig[a.id]?turnoDe(a,prev):null;
+    if(rotaADM(a)){w.turnos[a.id]=pt==='M'?'V':pt==='V'?'M':null;continue}
     w.turnos[a.id]=pt&&a.rota!==false?(pt==='M'?'V':'M'):(pt||a.turno);
   }
   // turnos cambiados a mano en esta semana: se respetan al regenerar
   const man={...((S.sem[l]&&S.sem[l].turnosManual)||{})};
   for(const id in man)if(w.turnos[id]&&man[id]!=='A')w.turnos[id]=man[id];
   w.turnosManual=man;
+  // Garantías (administrativos que rotan): uno en mañana y el otro en tarde
+  {const P=ppl.filter(rotaADM).sort((x,y)=>(x.orden||0)-(y.orden||0));
+   P.forEach((a,i)=>{if(w.turnos[a.id]==='M'||w.turnos[a.id]==='V')return;const o=P.find(x=>x!==a&&(w.turnos[x.id]==='M'||w.turnos[x.id]==='V'));w.turnos[a.id]=o?(w.turnos[o.id]==='M'?'V':'M'):(i%2?'V':'M')});
+   if(P.length===2&&w.turnos[P[0].id]===w.turnos[P[1].id]){const b=!man[P[1].id]?P[1]:!man[P[0].id]?P[0]:null;if(b)w.turnos[b.id]=w.turnos[b.id]==='M'?'V':'M'}}
   // 2. descansos
   const rest={};
   for(const a of ppl){
     const full=ausM[a.id].every(Boolean);
     if(a.campana==='ADM'){rest[a.id]=6;continue}
+    if(STAFF.has(a.campana)){rest[a.id]=restStaff(a,l);continue}
     if(a.campana==='CHIP'){
       const h=historial(a.id,l).filter(x=>x.r>0);const last=h.length?h[h.length-1].r:null;
       if(last!=null)rest[a.id]=CHIPSEQ[(CHIPSEQ.indexOf(last)+1)%6];
@@ -498,6 +516,10 @@ function generar(l){
       continue}
     if(full){rest[a.id]=-1;continue}
   }
+  // supervisores y calidad: la pareja descansa uno sábado y el otro domingo
+  for(const[cp,porTurno] of [['SUP',true],['CAL',false]])for(const t of porTurno?['M','V']:['*']){
+    const g=ppl.filter(a=>a.campana===cp&&(t==='*'||w.turnos[a.id]===t)).sort((x,y)=>(x.orden||0)-(y.orden||0));
+    if(g.length===2&&rest[g[0].id]===rest[g[1].id]){const b=g[1];rest[b.id]=rest[b.id]===5?6:5;al.push(`${CAMP[cp]}: ${nom(g[0])} y ${nom(b)} descansarían el mismo día; a ${nom(b)} se le asignó ${DIAS[rest[b.id]]}. Revísalo.`)}}
   const fin=ppl.filter(a=>a.campana==='FIN'&&rest[a.id]===undefined);
   const m=S.mallas.FIN,cupo=(m&&m.cupo)||[3,3,3,3,3,3,3];
   if(cupo.reduce((s,x)=>s+x,0)<fin.length)al.push(`Financiamiento: los cupos de descanso suman ${cupo.reduce((s,x)=>s+x,0)} y hay ${fin.length} personas; se pasaron del cupo los días con más margen.`);
@@ -559,14 +581,62 @@ function generar(l){
   for(const cp of ['CHIP']){const mm=S.mallas[cp];if(!mm)continue;const c=cobertura(cp,w);
     DIAS.forEach((_,d)=>{const f=HRS.filter((_,k)=>c[d][k]<mm.req[d][k]).length;if(f)al.push(`CHIP ${DIAS[d]}: ${f} franja(s) por debajo de la malla con horario completo.`)})}
   aplicarFestivosSemana(w);
+  armarStaff(w);
   asignarComidas(w,ppl);
+  comidasStaff(w,ppl);
+  // horario de supervisores/calidad ya capturado para esta semana (importado)
+  {const P=S.cfg.staffPlan&&S.cfg.staffPlan[l];if(P&&P.asig){for(const id in P.asig){if(!ppl.some(a=>a.id===id))continue;w.asig[id]=[...P.asig[id]];if(P.turnos&&P.turnos[id])w.turnos[id]=P.turnos[id];if(P.comidas&&P.comidas[id]!=null)w.comidas[id]=P.comidas[id]}w.staffPlan=true}}
   return w;
+}
+
+/* ---------- supervisores y calidad ---------- */
+// Descanso: ciclo de 2 semanas (repite el de hace 2 semanas); si no hay, alterna sábado/domingo
+function restStaff(a,l){
+  const d=k=>{const w=S.sem[k];if(!w||!w.asig[a.id])return null;const r=w.asig[a.id].indexOf('DESC');return r>=5?r:null};
+  const r2=d(addD(l,-14));if(r2!=null)return r2;
+  const r1=d(addD(l,-7));if(r1!=null)return r1===5?6:5;
+  return a.descansoInicial===5?5:6;
+}
+// Cobertura de supervisores/calidad: festivos, mañana sin nadie y suplencias
+function armarStaff(w){
+  for(const cp of ['SUP','CAL']){
+    const L=S.ases.filter(a=>a.campana===cp&&w.asig[a.id]);if(!L.length)continue;
+    const M=L.filter(a=>turnoDe(a,w)==='M'),V=L.filter(a=>turnoDe(a,w)==='V');
+    const pref=[...V].sort((x,y)=>(w.asig[y.id].indexOf('DESC')===6)-(w.asig[x.id].indexOf('DESC')===6)||(x.orden||0)-(y.orden||0));
+    let alt=0;
+    for(let i=0;i<7;i++){const fe=festivo(addD(w.lunes,i)),wk=a=>trabaja(w.asig[a.id][i]);
+      if(fe){if(fe.modo==='descanso'){L.forEach(a=>{if(wk(a))w.asig[a.id][i]='FEST'});continue}
+        M.forEach(a=>{if(wk(a))w.asig[a.id][i]='FEST'});
+        if(cp==='SUP'){const vw=pref.filter(wk);if(vw.length>=2)w.asig[vw[0].id][i]='8-17'}
+        continue}
+      const mw=M.filter(wk).length,vw=pref.filter(wk);
+      if(cp==='CAL'){if(!mw&&vw.length)w.asig[vw[0].id][i]='8-17';continue}
+      if(!mw&&vw.length>=2)w.asig[vw[0].id][i]='8-17';
+      else if(mw===1&&M.some(a=>w.asig[a.id][i] in AUS)&&vw.length){w.asig[vw[alt%vw.length].id][i]='9-18';alt++}
+    }
+  }
+}
+function comidasStaff(w,ppl){
+  w.comidas=w.comidas||{};
+  for(const a of ppl){if(!STAFF.has(a.campana)||!w.asig[a.id])continue;const t=turnoDe(a,w),d=w.asig[a.id];
+    if(!d.some(c=>iv(c)&&c!=='8-12')){w.comidas[a.id]='';continue}
+    if(a.comidaFija){w.comidas[a.id]=a.comidaFija;continue}
+    const sab=d.indexOf('DESC')===5;
+    w.comidas[a.id]=a.campana==='CAL'?(t==='M'?'14-15':'15-16'):(t==='M'?(sab?'14-15':'13-14'):(sab?'16-17':'15-16'))}
+}
+// Rehace suplencias de supervisores/calidad tras un cambio (ausencias)
+function rehacerStaff(w){
+  if(w.staffPlan)return;
+  for(const a of S.ases){if(!STAFF.has(a.campana)||!w.asig[a.id])continue;const n=TURNO[turnoDe(a,w)].n;
+    w.asig[a.id]=w.asig[a.id].map(c=>c==='FEST'||(iv(c)&&c!=='8-12'&&!CORTOS.has(c))?n:c)}
+  armarStaff(w);for(const a of S.ases)if(STAFF.has(a.campana)&&w.asig[a.id])ajustarCortos(w,a);
 }
 
 /* días cortos */
 function autoCortos(w){
   const J=w.jornada||jornadaDe(w.lunes),sin=[];
-  for(const cp of ['FIN','CHIP','ADM']){
+  for(const cp of ['FIN','CHIP','ADM','SUP','CAL']){
+    if(STAFF.has(cp)&&w.staffPlan)continue;
     const ppl=S.ases.filter(a=>a.campana===cp&&w.asig[a.id]);
     for(const a of ppl){const n=TURNO[turnoDe(a,w)].n;w.asig[a.id]=w.asig[a.id].map(c=>CORTOS.has(c)?n:c)}
     const need=cp==='ADM'?null:S.mallas[cp]&&S.mallas[cp].req,cov=cobertura(cp,w),items=[];
@@ -576,7 +646,7 @@ function autoCortos(w){
       for(let j=0;j<k;j++)items.push({a,t,work,ch:null})}
     const loss=(d,k,delta)=>{if(!need)return 0;const n=need[d][k],c=cov[d][k],f=x=>{const def=Math.max(0,n-x);return def*def*def*1000+def/(n||1)};return f(c+delta)-f(c)};
     const hit=(it,ch,fn)=>{const v=iv(TURNO[it.t].n),o=iv(ch[1]);HRS.forEach((h,k)=>{if(v[0]<=h&&h<v[1]&&!(o[0]<=h&&h<o[1]))fn(ch[0],k)})};
-    const cost=(it,ch)=>{let s=0;hit(it,ch,(d,k)=>s+=loss(d,k,-1));return s};
+    const cost=(it,ch)=>{let s=0;hit(it,ch,(d,k)=>s+=loss(d,k,-1));if(!need)s+=10*items.filter(x=>x!==it&&x.ch&&x.ch[0]===ch[0]).length+(ch[0]>=5?1:0)+TURNO[it.t].c.indexOf(ch[1])*0.5;return s};
     const apply=(it,ch,sg)=>hit(it,ch,(d,k)=>cov[d][k]-=sg);
     const best=it=>{const u=new Set(items.filter(x=>x!==it&&x.a===it.a&&x.ch).map(x=>x.ch[0]));let b=null,bc=Infinity;
       for(const d of it.work){if(u.has(d))continue;for(const o of TURNO[it.t].c){const c=cost(it,[d,o])+Math.random()*1e-6;if(c<bc){bc=c;b=[d,o]}}}return b};
@@ -591,6 +661,7 @@ function autoCortos(w){
 
 /* ---------- comidas ---------- */
 const COM={M:['12-13','13-14','14-15'],V:['15-16','16-17'],A:['13-14','14-15']};
+const COMTODAS=['10-11','11-12','12-13','13-14','14-15','15-16','16-17','17-18','18-19'];
 const comidaDe=(a,w)=>(w&&w.comidas&&w.comidas[a.id]!==undefined?w.comidas[a.id]:a.comida)||'';
 function asignarComidas(w,ppl){
   w.comidas={};
@@ -696,7 +767,7 @@ function exportSemana(sinDesc){
   }
   // hoja HORARIOS
   const H=[[{v:'ASESOR',s:X.nav},{v:'CAMPAÑA',s:X.nav},{v:'TURNO',s:X.nav},{v:'COMIDA',s:X.nav},{v:'DÍA DE DESCANSO',s:X.nav},...DIAS.map((_,i)=>({v:dn(i),s:X.nav})),{v:'HORAS',s:X.nav},{v:'ESTADO',s:X.nav},{v:'ÚLTIMO DESCANSO',s:X.nav},{v:'DÍAS DESDE',s:X.nav}]];
-  for(const a of enRol(w)){const d=w.asig[a.id],e=estado(d,J),r=d.indexOf('DESC');
+  for(const a of enRolA(w)){const d=w.asig[a.id],e=estado(d,J),r=d.indexOf('DESC');
     H.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},{v:TURNO[turnoDe(a,w)].l,s:X.txt},{v:hhmm(comidaDe(a,w)),s:X.txt},{v:r>=0?DLARGO[r]:'',s:X.txt},...d.map(c=>({v:txtDia(c),s:stDia(c)})),{v:e.h,s:X.num},{v:e.t,s:X.txt},...(u=>u?[{v:fdate(u.fecha),s:X.num},{v:u.dias,s:u.dias>(S.cfg.maxDias||8)?X.neg:X.num}]:[{v:'',s:X.num},{v:'',s:X.num}])(ultimoDesc(a.id))])}
   H.push([],[{v:'Naranja claro = día corto · Morado = descanso · Amarillo = cumpleaños · Gris = vacaciones, incapacidad o permiso.'}]);
   const res=libro([{name:'MALLA',rows:R,cols:[31,13,13,14,13,13,13,13],merges:mg},
@@ -739,7 +810,7 @@ function exportHist(){
     const R=ks.map(k=>{const d=S.sem[k].asig[a.id];return d?d.indexOf('DESC'):null});if(R.every(r=>r==null))continue;
     const cnt=DIAS.map(()=>0);let fds=0,rep=0,mx=0;
     const cells=R.map((r,i)=>{if(r==null)return{v:'',s:X.num};if(r<0)return{v:'—',s:X.aus};cnt[r]++;if(r>=5)fds++;const p=R[i-1];let st=r>=5?X.cum:X.num;
-      if(p!=null&&p>=0){if(p===r&&a.campana!=='ADM'){rep++;st=X.neg}mx=Math.max(mx,7+r-p);if(7+r-p>G)st=X.cor}return{v:DIAS[r],s:st}});
+      if(p!=null&&p>=0){if(p===r&&a.campana!=='ADM'&&!STAFF.has(a.campana)){rep++;st=X.neg}mx=Math.max(mx,7+r-p);if(7+r-p>G)st=X.cor}return{v:DIAS[r],s:st}});
     TB.push([{v:nom(a),s:X.txt},{v:CAMP[a.campana],s:X.txt},...cells,...cnt.map(v=>({v,s:X.num})),{v:fds,s:X.tot},{v:rep,s:rep?X.neg:X.num},{v:mx||'',s:mx>G?X.neg:X.num}]);
   }
   TB.push([],[{v:'Amarillo: fin de semana · Rojo: repite el día de la semana anterior · Naranja: más días de los permitidos desde el descanso anterior.'}]);
@@ -774,7 +845,7 @@ function aplicarAusencia(x,quitar){
       if(!quitar){if(d[i]==='DESC'){if(a.campana==='FIN'){w.alertas=w.alertas||[];const t=`${nom(a)}: su descanso (${DIAS[i]}) cae en su ausencia. Pulsa Regenerar si quieres reubicarlo.`;if(!w.alertas.includes(t))w.alertas.push(t)}continue}
         if(d[i]!==code){d[i]=code;cambio=true}}
       else if(d[i]===code){const otra=S.aus.find(y=>y.id!==x.id&&y.asesor===a.id&&y.desde<=f&&f<=y.hasta);d[i]=otra?(otra.tipo==='CUM'?'8-12':otra.tipo):TURNO[turnoDe(a,w)].n;cambio=true}}
-    if(cambio){ajustarCortos(w,a);
+    if(cambio){ajustarCortos(w,a);if(STAFF.has(a.campana))rehacerStaff(w);
       {const ds=[0,1,2,3,4,5,6].filter(i=>{const f=addD(k,i);return f>=x.desde&&f<=x.hasta});const lb=AUSL[x.tipo]||x.tipo;
        logMov(w,{dias:ds,cuando:ds.length>1?`${DIAS[ds[0]]} ${parse(addD(k,ds[0])).getDate()} a ${DIAS[ds[ds.length-1]]} ${parse(addD(k,ds[ds.length-1])).getDate()}`:`${DIAS[ds[0]]} ${parse(addD(k,ds[0])).getDate()}`,quien:nom(a),tipo:quitar?'Se cancela: '+lb:lb,detalle:`Del ${fmt(x.desde)} al ${fmt(x.hasta)}${x.obs?' · '+x.obs:''}`})}
       if(w.comidas){const trabaja=d.some(c=>iv(c)&&c!=='8-12');if(!trabaja)w.comidas[a.id]='';else if(!w.comidas[a.id]){const op=COM[turnoDe(a,w)];w.comidas[a.id]=op[0]}}
@@ -792,7 +863,7 @@ function aplicarCupos(){
 let vivo=false;
 function escuchar(fs){
   if(vivo||!fs.collection('semanas').onSnapshot)return;vivo=true;
-  const map={semanas:(id,v)=>{if(v){const asig={};for(const k in v.asig)asig[k]=[...v.asig[k]];S.sem[v.lunes||id]={turnos:{},alertas:[],...v,asig}}else delete S.sem[id]},
+  const map={semanas:(id,v)=>{if(v){const asig={};for(const k in v.asig)asig[k]=[...v.asig[k]];S.sem[v.lunes||id]={turnos:{},alertas:[],...v,asig};baseSem[v.lunes||id]=JSON.stringify(S.sem[v.lunes||id])}else{delete S.sem[id];baseSem[id]=null}},
     ausencias:(id,v)=>{S.aus=S.aus.filter(x=>x.id!==id);if(v)S.aus.push({...v,id:v.id||id})},
     asesores:(id,v)=>{S.ases=S.ases.filter(x=>x.id!==id);if(v)S.ases.push({...v,id:v.id||id})},
     mallas:(id,v)=>{if(v)S.mallas[v.campana||id]={...v}},
@@ -829,7 +900,7 @@ function festTrab(id,antes){let n=0;for(const k of Object.keys(S.sem)){if(k>=ant
 function aplicarFestivosSemana(w){
   const tocados=new Set();
   for(let i=0;i<7;i++){const f=addD(w.lunes,i),fe=festivo(f);
-    for(const a of S.ases){const d=w.asig[a.id];if(!d||d[i]!=='FEST')continue;d[i]=TURNO[turnoDe(a,w)].n;tocados.add(a)}
+    for(const a of S.ases){if(STAFF.has(a.campana))continue;const d=w.asig[a.id];if(!d||d[i]!=='FEST')continue;d[i]=TURNO[turnoDe(a,w)].n;tocados.add(a)}
     if(!fe||fe.modo==='labora')continue;
     for(const cp of ['FIN','CHIP','ADM']){
       const L=S.ases.filter(a=>a.campana===cp&&w.asig[a.id]&&trabaja(w.asig[a.id][i]));
@@ -1042,6 +1113,48 @@ function importarDescansos(D){
   render();
   return`Descansos actualizados: ${n} cambio(s) en ${sem} semana(s).`+(nuevas.length?` Semanas nuevas: ${nuevas.map(fmt).join(', ')}.`:'')+(noEnc.size?` No encontré a: ${[...noEnc].join(', ')}.`:'')+' Si la siguiente semana ya estaba generada, revisa sus alertas o regenérala.';
 }
+
+// Alta de supervisores/calidad y su horario de semanas pasadas o ya planeadas
+function importarStaff(X){
+  let na=0,ns=0,np=0;
+  for(const[id,v] of Object.entries(X.asesores||{})){const i=S.ases.findIndex(a=>a.id===id);
+    if(i<0){if(!v.nombre)continue;S.ases.push({...v,id});save('asesores/'+id,S.ases[S.ases.length-1]);na++}
+    else{S.ases[i]={...S.ases[i],...v,id};save('asesores/'+id,S.ases[i]);na++}}
+  for(const[l,P] of Object.entries(X.semanas||{}).sort()){const w=S.sem[l];
+    if(w){for(const id in P.asig){if(!S.ases.some(a=>a.id===id))continue;w.asig[id]=[...P.asig[id]];w.turnos=w.turnos||{};w.turnos[id]=P.turnos[id];w.comidas=w.comidas||{};if(P.comidas&&P.comidas[id]!=null)w.comidas[id]=P.comidas[id]}
+      w.staffPlan=true;save('semanas/'+l,w);ns++}
+    else{S.cfg.staffPlan={...(S.cfg.staffPlan||{}),[l]:P};np++}}
+  if(np)save('config/general',S.cfg);
+  render();
+  return`Listo: ${na} persona(s) actualizadas, horario agregado en ${ns} semana(s)`+(np?` y ${np} semana(s) guardadas para cuando se generen`:'')+'.';
+}
+
+/* ---------- deshacer (Ctrl+Z) y rehacer (Ctrl+Y) ---------- */
+const UNDO=[],REDO=[];let baseSem={},sinHist=false;
+function snapBase(){for(const k in S.sem)if(!(k in baseSem))baseSem[k]=JSON.stringify(S.sem[k])}
+function regCambio(k,after){
+  if(sinHist){baseSem[k]=after;return}
+  const before=k in baseSem?baseSem[k]:null;baseSem[k]=after;if(before===after)return;
+  const now=Date.now(),g=UNDO[UNDO.length-1];
+  if(g&&now-g.t<700){const e=g.c.find(x=>x.k===k);if(e)e.after=after;else g.c.push({k,before,after});g.t=now}
+  else{UNDO.push({t:now,c:[{k,before,after}]});if(UNDO.length>60)UNDO.shift()}
+  REDO.length=0;
+}
+function ponerVersion(k,v){sinHist=true;try{if(v==null){delete S.sem[k];del('semanas/'+k);baseSem[k]=null}else{S.sem[k]=JSON.parse(v);save('semanas/'+k,S.sem[k])}}finally{sinHist=false}}
+function deshacer(re){
+  const A=re?REDO:UNDO,B=re?UNDO:REDO,g=A.pop();
+  if(!g){say(re?'No hay nada que rehacer.':'No hay cambios para deshacer.');return}
+  for(const e of (re?g.c:[...g.c].reverse()))ponerVersion(e.k,re?e.after:e.before);
+  g.t=0;B.push(g);ultimoAjuste=null;
+  const k=g.c[0].k;if(S.sem[k])S.cur=k;else{const ks=Object.keys(S.sem).sort();S.cur=ks.filter(x=>x<k).pop()||ks[0]||null}
+  render();say(`${re?'Rehecho':'Deshecho'}: semana del ${fmt(k)}. Ctrl+Z deshace · Ctrl+Y rehace.`);
+}
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=(e.key||'').toLowerCase();if(k!=='z'&&k!=='y')return;
+  const ae=document.activeElement;if(ae&&(ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&!['checkbox','radio','button','submit'].includes(ae.type))))return;
+  const g=$('#gate');if(g&&!g.hidden)return;
+  e.preventDefault();if(ae&&ae.tagName==='SELECT')ae.blur();deshacer(k==='y'||e.shiftKey);
+});
 /* ---------- vistas ---------- */
 function renderKPI(){
   const w=semana(),L=w?enRol(w):[],J=w?(w.jornada||jornadaDe(w.lunes)):'–';
@@ -1053,6 +1166,35 @@ function renderKPI(){
 }
 const info=x=>/se queda en|Semana de ejemplo/.test(x);
 const cls=c=>c==='FEST'?'f':c==='8-12'?'b':CORTOS.has(c)?'c':c==='DESC'?'d':c in AUS?'x':'';
+function filasRol(L,w,J){
+  let h='',last='';
+  for(const a of L){
+    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="12">${CAMP[a.campana]}</td></tr>`}
+    const days=w.asig[a.id],e=estado(days,J),t_=turnoDe(a,w);
+    h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${a.campana==='ADM'&&!rotaADM(a)?TURNO[t_].l:`<select class="tsel" data-t="${esc(a.id)}" aria-label="Turno de ${esc(nom(a))} esta semana"><option value="M"${t_==='M'?' selected':''}>Mañana</option><option value="V"${t_==='V'?' selected':''}>Tarde</option></select>`}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_]||[],otras=[...new Set([...COMTODAS,cm].filter(o=>o&&!op.includes(o)))].sort((x,y)=>parseInt(x)-parseInt(y)),opt=o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`;return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${opt('')}<optgroup label="De su turno">${op.map(opt).join('')}</optgroup><optgroup label="Otras">${otras.map(opt).join('')}</optgroup></select>`})()}</td>`+
+      days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" data-v="${c}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
+      `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td>${celdaUlt(a)}</tr>`;
+  }
+  return h;
+}
+function renderStaff(){
+  const w=semana(),t=$('#rolS');if(!t)return;
+  const L=w?enRol(w).filter(a=>STAFF.has(a.campana)):[];
+  if(!w||!L.length){t.innerHTML=`<tr><td style="color:var(--mut)">${w?'Esta semana no tiene supervisores ni calidad. Importa su archivo en Ajustes o regenera la semana.':'Aún no hay semanas.'}</td></tr>`;return}
+  const J=w.jornada||jornadaDe(w.lunes);
+  t.innerHTML=`<thead><tr><th>Nombre</th><th>Comida</th>${DIAS.map((d,i)=>{const fe=festivo(addD(w.lunes,i));return`<th${fe?` title="${esc(fe.nombre)}" style="color:#b45309"`:''}>${d} ${parse(addD(w.lunes,i)).getDate()}${fe?'<br><span class="fb">Festivo</span>':''}</th>`}).join('')}<th>Horas</th><th>Estado</th><th>Último descanso</th></tr></thead><tbody>`+filasRol(L,w,J)+'</tbody>';
+}
+function exportStaff(){
+  const w=semana();if(!w){say('No hay semana seleccionada.');return}
+  const l=w.lunes,dn=i=>`${DLARGO[i].toUpperCase()} ${parse(addD(l,i)).getDate()}${festivo(addD(l,i))?' FESTIVO':''}`,R=[];
+  for(const cp of ['SUP','CAL']){const L=enRol(w).filter(a=>a.campana===cp);if(!L.length)continue;
+    R.push([{v:cp==='SUP'?'SUPERVISOR':'CALIDAD',s:X.nav},{v:'DESCANSO',s:X.nav},{v:'COMIDA',s:X.nav},...DIAS.map((_,i)=>({v:dn(i),s:X.nav}))]);
+    for(const a of L){const d=w.asig[a.id],r=d.indexOf('DESC');R.push([{v:a.nombre,s:X.txt},{v:r>=0?DLARGO[r].toUpperCase():'',s:X.txt},{v:hhmm(comidaDe(a,w)),s:X.txt},...d.map(c=>({v:txtDia(c),s:stDia(c)}))])}
+    R.push([])}
+  if(!R.length){say('Esta semana no tiene supervisores ni calidad.');return}
+  libro([{name:'SUPERVISORES Y CALIDAD',rows:R,cols:[34,13,16,16,16,16,16,16,16,16]}],`Horario Staff ${fdate(l).replace(/\//g,'-')} al ${fdate(addD(l,6)).replace(/\//g,'-')}.xlsx`);
+  say('Excel de supervisores y calidad descargado.');
+}
 function renderRol(){
   const w=semana(),t=$('#rol');
   if(!w){t.innerHTML='<tr><td>Aún no hay semanas. Pulsa “Generar semana siguiente”.</td></tr>';$('#alertas').innerHTML='';return}
@@ -1064,13 +1206,7 @@ function renderRol(){
    $('#alertas').innerHTML=(vis.length?vis.map(({x,i})=>{const r=ok.has(x);return`<li class="${info(x)||r?'ok':''}"${r?' style="opacity:.6"':''}><span>${esc(x)}</span><button data-al="${i}" data-acc="${r?'des':'ok'}">${r?'Volver a mostrar':'Revisado ✓'}</button></li>`}).join(''):`<li class="ok"><span>${todas.length?'Todas las alertas de esta semana ya están revisadas.':'Sin alertas del generador para esta semana.'}</span></li>`)+
      (nrev?`<li class="lk"><button data-ver="1">${verRev?'Ocultar revisadas':'Mostrar revisadas ('+nrev+')'}</button></li>`:'')}
   let h=`<thead><tr><th>Asesor</th><th>Comida</th>${DIAS.map((d,i)=>{const fe=festivo(addD(S.cur,i));return`<th${fe?` title="${esc(fe.nombre)}" style="color:#b45309"`:''}>${d} ${parse(addD(S.cur,i)).getDate()}${fe?'<br><span class="fb">Festivo</span>':''}</th>`}).join('')}<th>Horas</th><th>Estado</th><th>Último descanso</th></tr></thead><tbody>`,last='';
-  for(const a of enRol(w)){
-    if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="12">${CAMP[a.campana]}</td></tr>`}
-    const days=w.asig[a.id],e=estado(days,J),t_=turnoDe(a,w);
-    h+=`<tr><td class="n" title="${esc(a.nombre)}">${esc(nom(a))}<small>${a.campana==='ADM'?TURNO[t_].l:`<select class="tsel" data-t="${esc(a.id)}" aria-label="Turno de ${esc(nom(a))} esta semana"><option value="M"${t_==='M'?' selected':''}>Mañana</option><option value="V"${t_==='V'?' selected':''}>Tarde</option></select>`}${a.activo?'':' · baja'}</small></td><td>${(()=>{const cm=comidaDe(a,w),op=COM[t_];return`<select data-com="${esc(a.id)}" aria-label="Comida ${esc(nom(a))}" style="width:82px">${['',...new Set([...op,cm].filter(Boolean))].map(o=>`<option value="${o}"${o===cm?' selected':''}>${o||'—'}</option>`).join('')}</select>`})()}</td>`+
-      days.map((c,d)=>`<td><select data-a="${esc(a.id)}" data-d="${d}" data-v="${c}" class="${cls(c)}" aria-label="${esc(nom(a))} ${DIAS[d]}">${OPC.map(o=>`<option${o===c?' selected':''}>${o}</option>`).join('')}</select></td>`).join('')+
-      `<td class="h">${e.h}</td><td class="st${e.bad?' bad':''}">${e.t}</td>${celdaUlt(a)}</tr>`;
-  }
+  h+=filasRol(enRolA(w),w,J);
   t.innerHTML=h+'</tbody>';
 }
 function renderMalla(){
@@ -1099,9 +1235,9 @@ function renderPers(){
   $('#pers').innerHTML=`<thead><tr><th>Nombre completo</th><th>Se muestra como</th><th>Campaña</th><th>Turno base</th><th>Rota turno</th><th>Comida fija</th><th>Cumpleaños</th><th></th></tr></thead><tbody>`+L.map(a=>
     `<tr data-id="${esc(a.id)}" style="${a.activo?'':'opacity:.5'}"><td><input type="text" data-f="nombre" value="${esc(a.nombre)}" aria-label="Nombre completo"></td>
     <td><input type="text" data-f="corto" value="${esc(a.corto||'')}" placeholder="${esc(nom(a))}" aria-label="Nombre que se muestra" style="width:130px"></td>
-    <td><select data-f="campana">${o('FIN','Financiamiento',a.campana)+o('CHIP','CHIP',a.campana)+o('ADM','Administración',a.campana)}</select></td>
+    <td><select data-f="campana">${o('FIN','Financiamiento',a.campana)+o('CHIP','CHIP',a.campana)+o('ADM','Administración',a.campana)+o('SUP','Supervisores',a.campana)+o('CAL','Calidad',a.campana)}</select></td>
     <td><select data-f="turno">${o('M','Mañana',a.turno)+o('V','Tarde',a.turno)+o('A','Admin',a.turno)}</select></td>
-    <td><input type="checkbox" data-f="rota" ${a.rota!==false?'checked':''} aria-label="Rota turno" style="width:22px;height:22px"></td>
+    <td><input type="checkbox" data-f="rota" ${(a.campana==='ADM'?a.rota===true:a.rota!==false)?'checked':''} aria-label="Rota turno" style="width:22px;height:22px"></td>
     <td><input type="text" data-f="comidaFija" value="${esc(a.comidaFija||'')}" placeholder="auto" aria-label="Comida fija" style="width:90px"></td>
     <td><input type="text" data-f="cumple" value="${a.cumple?esc(a.cumple.slice(3)+'/'+a.cumple.slice(0,2)):''}" placeholder="dd/mm" aria-label="Cumpleaños" style="width:86px"></td>
     <td><button data-x="${a.activo?'baja':'alta'}">${a.activo?'Dar de baja':'Reactivar'}</button></td></tr>`).join('')+'</tbody>';
@@ -1119,21 +1255,23 @@ function renderAj(){
   for(const cp of ['FIN','CHIP']){const m=S.mallas[cp];$('#cup'+cp).innerHTML=DIAS.map((d,i)=>`<label>${d}<input type="number" min="0" data-c="${cp}" data-d="${i}" value="${m&&m.cupo?m.cupo[i]:0}"></label>`).join('')}
 }
 function render(){
-  nombresCortos();
+  nombresCortos();snapBase();
   const ks=Object.keys(S.sem).sort();
   $('#semana').innerHTML=ks.map(k=>`<option value="${k}"${k===S.cur?' selected':''}>Semana del ${fmt(k)}</option>`).join('');
   const w=semana();$('#jornada').value=w?(w.jornada||jornadaDe(w.lunes)):'';
-  colores();renderKPI();renderRol();renderMalla();renderPers();renderAus();renderAj();renderHist();renderMovs();
+  colores();renderKPI();renderRol();renderStaff();renderMalla();renderPers();renderAus();renderAj();renderHist();renderMovs();
 }
 
 /* ---------- eventos ---------- */
-const tabs=['rol','malla','aus','pers','hist','aj'];
+const onRol=(ev,fn,cap)=>['#rol','#rolS'].forEach(id=>$(id).addEventListener(ev,fn,cap));
+$('#xlsS').addEventListener('click',exportStaff);
+const tabs=['rol','staff','malla','aus','pers','hist','aj'];
 tabs.forEach(n=>$('#t-'+n).addEventListener('click',()=>tabs.forEach(m=>{$('#t-'+m).setAttribute('aria-selected',m===n);$('#p-'+m).hidden=m!==n})));
 ['FIN','CHIP'].forEach(c=>$('#c-'+c).addEventListener('click',()=>{camp=c;$('#c-FIN').setAttribute('aria-pressed',c==='FIN');$('#c-CHIP').setAttribute('aria-pressed',c==='CHIP');renderMalla()}));
 $('#editReq').addEventListener('click',()=>{editReq=!editReq;$('#editReq').textContent=editReq?'Listo':'Editar malla requerida';renderMalla()});
 $('#res').addEventListener('change',e=>{const i=e.target;if(i.dataset.cupo==null)return;const m=S.mallas[camp];m.cupo=m.cupo||[0,0,0,0,0,0,0];m.cupo[+i.dataset.cupo]=Math.max(0,+i.value||0);save('mallas/'+camp,m);aplicarCupos()});
 $('#hm').addEventListener('change',e=>{const i=e.target;if(i.tagName!=='INPUT')return;const m=S.mallas[camp];m.req[+i.dataset.d][+i.dataset.k]=Math.max(0,+i.value||0);save('mallas/'+camp,m);renderKPI()});
-$('#rol').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const w=semana();
+onRol('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const w=semana();
   {const d=+s.dataset.d,de=s.dataset.v||w.asig[s.dataset.a][d],a_=S.ases.find(x=>x.id===s.dataset.a);if(de!==s.value&&a_)logMov(w,{dias:[d],cuando:`${DIAS[d]} ${parse(addD(w.lunes,d)).getDate()}`,quien:nom(a_),tipo:tipoMov(de,s.value),detalle:`${etq(de)} → ${etq(s.value)}`});s.dataset.v=s.value}
   w.asig[s.dataset.a][+s.dataset.d]=s.value;w.editada=true;save('semanas/'+S.cur,w);renderMovs();
   const tr=s.closest('tr'),st=estado(w.asig[s.dataset.a],w.jornada||jornadaDe(w.lunes));s.className=cls(s.value);tr.querySelector('.h').textContent=st.h;const c=tr.querySelector('.st');c.textContent=st.t;c.className='st'+(st.bad?' bad':'');{const a=S.ases.find(x=>x.id===s.dataset.a),u=tr.querySelector('.ud');if(a&&u)u.outerHTML=celdaUlt(a)}renderKPI();renderMalla()});
@@ -1149,13 +1287,13 @@ const MAPT={M:{'8-17':'11-20','8-15':'11-18','10-17':'13-20'},V:{'11-20':'8-17',
 function cambiarTurnoSemana(w,a,nuevo){
   const viejo=turnoDe(a,w);if(viejo===nuevo||!w.asig[a.id])return;
   w.turnos=w.turnos||{};w.turnos[a.id]=nuevo;w.turnosManual=w.turnosManual||{};w.turnosManual[a.id]=nuevo;
-  w.asig[a.id]=w.asig[a.id].map(c=>MAPT[viejo]&&MAPT[viejo][c]||c);
+  w.asig[a.id]=w.asig[a.id].map(c=>(viejo==='A'?{'9-18':TURNO[nuevo].n,'9-16':TURNO[nuevo].c[0]}[c]:MAPT[viejo]&&MAPT[viejo][c])||c);
   if(w.comidas&&w.comidas[a.id]){const i=COM[viejo].indexOf(w.comidas[a.id]);w.comidas[a.id]=COM[nuevo][i>=0?Math.min(i,COM[nuevo].length-1):0]}
   logMov(w,{dias:[0,1,2,3,4,5,6].filter(i=>iv(w.asig[a.id][i])),cuando:'Toda la semana',quien:nom(a),tipo:'Cambio de turno',detalle:`${TURNO[viejo].l} → ${TURNO[nuevo].l} toda la semana`});
   w.alertas=(w.alertas||[]).filter(x=>!x.includes(`${nom(a)} se queda en`));
   w.editada=true;
 }
-$('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.t)return;e.stopImmediatePropagation();const w=semana(),a=S.ases.find(x=>x.id===s.dataset.t);if(!w||!a)return;
+onRol('change',e=>{const s=e.target;if(!s.dataset.t)return;e.stopImmediatePropagation();const w=semana(),a=S.ases.find(x=>x.id===s.dataset.t);if(!w||!a)return;
   cambiarTurnoSemana(w,a,s.value);save('semanas/'+S.cur,w);render();
   const f=faltantes(a.campana,w);say(`${nom(a)} pasó a ${TURNO[s.value].l.toLowerCase()} toda la semana.`+(f?` Ojo: ${CAMP[a.campana]} queda con ${f} franja(s) con faltante; revisa Cobertura por hora.`:' La cobertura sigue completa.'))},true);
 for(const id of ['aj-t','aj-mas','aj-menos'])$('#'+id).addEventListener('change',renderAjuste);
@@ -1175,7 +1313,7 @@ $('#borrar').addEventListener('click',()=>{const k=S.cur;if(!k)return;
   const later=Object.keys(S.sem).filter(x=>x>k).length;
   if(!armedDel){armedDel=1;$('#borrar').textContent=later?`Hay ${later} semana(s) después que usaron esta como historial. Pulsa otra vez para eliminar`:`¿Eliminar la semana del ${fmt(k)}? Pulsa otra vez`;setTimeout(()=>{armedDel=0;$('#borrar').textContent='Eliminar esta semana'},6000);return}
   armedDel=0;$('#borrar').textContent='Eliminar esta semana';
-  delete S.sem[k];del('semanas/'+k);const ks=Object.keys(S.sem).sort();S.cur=ks.filter(x=>x<k).pop()||ks[0]||null;render();
+  regCambio(k,null);delete S.sem[k];del('semanas/'+k);const ks=Object.keys(S.sem).sort();S.cur=ks.filter(x=>x<k).pop()||ks[0]||null;render();
   say(`Semana del ${fmt(k)} eliminada.`+(later?' Si quieres, regenera las semanas posteriores para que tomen el historial correcto.':' Puedes volver a generarla con “Generar semana siguiente”.'))});
 let armed=0;
 $('#regen').addEventListener('click',()=>{const w=semana();if(!w)return;
@@ -1185,10 +1323,10 @@ $('#regen').addEventListener('click',()=>{const w=semana();if(!w)return;
 $('#xls').addEventListener('click',()=>exportSemana());
 $('#h-x').addEventListener('click',exportHist);
 $('#h-a').addEventListener('change',renderHist);
-$('#rol').addEventListener('change',e=>{const s=e.target;if(!s.dataset.com)return;const w=semana();w.comidas=w.comidas||{};{const a_=S.ases.find(x=>x.id===s.dataset.com),de=(w.comidas||{})[s.dataset.com]||'';setTimeout(renderMovs,0);if(a_&&de!==s.value)logMov(w,{dias:[],cuando:'Toda la semana',quien:nom(a_),tipo:'Cambio de comida',detalle:`${hhmm(de)||'—'} → ${hhmm(s.value)||'sin comida'}`})}w.comidas[s.dataset.com]=s.value;w.editada=true;save('semanas/'+S.cur,w);e.stopImmediatePropagation()},true);
+onRol('change',e=>{const s=e.target;if(!s.dataset.com)return;const w=semana();w.comidas=w.comidas||{};{const a_=S.ases.find(x=>x.id===s.dataset.com),de=(w.comidas||{})[s.dataset.com]||'';setTimeout(renderMovs,0);if(a_&&de!==s.value)logMov(w,{dias:[],cuando:'Toda la semana',quien:nom(a_),tipo:'Cambio de comida',detalle:`${hhmm(de)||'—'} → ${hhmm(s.value)||'sin comida'}`})}w.comidas[s.dataset.com]=s.value;w.editada=true;save('semanas/'+S.cur,w);e.stopImmediatePropagation()},true);
 $('#copiar').addEventListener('click',async()=>{const w=semana();if(!w)return;const J=w.jornada||jornadaDe(w.lunes);
   const rows=[['Asesor','Campaña','Turno','Comida',...DIAS.map((d,i)=>d+' '+addD(S.cur,i)),'Horas','Estado'].join('\t')];
-  for(const a of enRol(w)){const e=estado(w.asig[a.id],J);rows.push([nom(a),CAMP[a.campana],TURNO[turnoDe(a,w)].l,comidaDe(a,w),...w.asig[a.id],e.h,e.t].join('\t'))}
+  for(const a of enRolA(w)){const e=estado(w.asig[a.id],J);rows.push([nom(a),CAMP[a.campana],TURNO[turnoDe(a,w)].l,comidaDe(a,w),...w.asig[a.id],e.h,e.t].join('\t'))}
   try{await navigator.clipboard.writeText(rows.join('\n'));say('Rol copiado. Pégalo en Excel.')}catch{say('El navegador no permitió copiar.')}});
 $('#pers').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('tr').dataset.id,a=S.ases.find(x=>x.id===id);
   if(f==='cumple'){const m=/^(\d{1,2})\/(\d{1,2})$/.exec(e.target.value.trim());if(e.target.value.trim()&&!m){say('Escribe el cumpleaños como dd/mm, por ejemplo 07/03.');return}a.cumple=m?String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0'):''}
@@ -1213,7 +1351,8 @@ document.querySelector('#p-aj').addEventListener('change',e=>{const i=e.target;
   if(i.id==='col-b'||i.id==='col-a'){S.cfg.colores={brand:$('#col-b').value,acc:$('#col-a').value};colores();save('config/general',S.cfg)}});
 $('#bk-d').addEventListener('click',async()=>{if(!db)return;const b=new Blob([JSON.stringify(await db.all(),null,1)],{type:'application/json'});const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='malla-respaldo-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);say('Respaldo descargado.')});
 $('#bk-i').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  try{const o=JSON.parse(await f.text());if(o&&o.descansos){if(!db)throw new Error('primero inicia sesión');say(importarDescansos(o.descansos));e.target.value='';return}
+  try{const o=JSON.parse(await f.text());if(o&&o.staff){if(!db)throw new Error('primero inicia sesión');say(importarStaff(o.staff));e.target.value='';return}
+    if(o&&o.descansos){if(!db)throw new Error('primero inicia sesión');say(importarDescansos(o.descansos));e.target.value='';return}
     if(typeof o!=='object'||!Object.keys(o).some(k=>/^(asesores|semanas)\//.test(k)))throw new Error('no es un respaldo de la malla');if(!db)throw new Error('primero inicia sesión');await db.load(o);await recargar();if(Object.keys(o).some(k=>k.startsWith('asesores/')))aplicarCumplesSemanas();$('#subir').hidden=true;{const ns=Object.keys(o).filter(k=>k.startsWith('semanas/')).length,na=Object.keys(o).filter(k=>k.startsWith('asesores/')).length;say('Importado: '+[ns?ns+' semana(s) de historial':'',na?'datos de '+na+' asesor(es)':''].filter(Boolean).join(' y ')+'. Lo demás no se tocó.')}}
   catch(err){say('No se pudo importar: '+(err.message||err))}e.target.value=''});
 $('#fest').addEventListener('change',e=>{const i=e.target,f=i.closest('tr').dataset.f,k=i.dataset.k;if(!k)return;const fe=festivo(f)||{};
@@ -1300,7 +1439,7 @@ function renderTablero(){
     if(a.campana!==last){last=a.campana;h+=`<tr class="g"><td colspan="${ks.length+12}">${CAMP[a.campana]}</td></tr>`}
     const R=all.map(k=>{const d=S.sem[k].asig[a.id];return d?d.indexOf('DESC'):null});
     const cnt=DIAS.map(()=>0);let fds=0,rep=0,mx=0;
-    const fijo=a.campana==='ADM';R.forEach((r,i)=>{if(r==null||r<0)return;cnt[r]++;if(r>=5)fds++;const p=R[i-1];if(p!=null&&p>=0){if(p===r&&!fijo)rep++;mx=Math.max(mx,7+r-p)}});
+    const fijo=a.campana==='ADM'||STAFF.has(a.campana);R.forEach((r,i)=>{if(r==null||r<0)return;cnt[r]++;if(r>=5)fds++;const p=R[i-1];if(p!=null&&p>=0){if(p===r&&!fijo)rep++;mx=Math.max(mx,7+r-p)}});
     h+=`<tr><td class="n">${esc(nom(a))}</td>`+ks.map(k=>{const i=all.indexOf(k),r=R[i],p=R[i-1];
       if(r==null)return'<td></td>';if(r<0)return'<td class="x" title="Sin descanso (ausencia)">—</td>';
       const c=[r>=5?'fs':'',p!=null&&p>=0&&p===r&&!fijo?'rep':'',p!=null&&p>=0&&7+r-p>G?'gap':''].join(' ');
